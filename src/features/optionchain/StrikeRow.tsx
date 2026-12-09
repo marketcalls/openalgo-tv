@@ -29,8 +29,8 @@ import { focus, ladder } from '~/ui/tokens'
 import { lineOf } from '~/ui/tv/box'
 import { Focusable } from '~/ui/tv/Focusable'
 import { legCells, strikeText } from './cells'
-import type { LadderView } from './copy'
-import { CHAIN_TEXT, HALF_PADDING, LADDER_COL_GAP, LADDER_COLS, STRIKE_COL } from './layout'
+import type { LadderShown } from './copy'
+import { CHAIN_TEXT, HALF_PADDING, LADDER_COL_GAP, STRIKE_COL } from './layout'
 import { type LadderRow, strikeId } from './model'
 
 export type Side = 'ce' | 'pe'
@@ -51,13 +51,11 @@ export type LegView = (id: string, side: Side, view: HostInstance, on: boolean) 
  */
 export type RowAsk = { askSide: Side | null; askN: number; askOpen: boolean }
 
-const OUTER_TO_INNER = LADDER_COLS
-const INNER_TO_OUTER = [...LADDER_COLS].reverse()
-
 export const StrikeRow = memo(function StrikeRow({
   item,
   optionsExchange,
   view,
+  cols,
   askSide,
   askN,
   askOpen,
@@ -67,7 +65,9 @@ export const StrikeRow = memo(function StrikeRow({
 }: RowAsk & {
   item: LadderRow
   optionsExchange: string
-  view: LadderView
+  view: LadderShown
+  /** A half's columns, outer to inner (the screen's fit): the same array while the fit stays. */
+  cols: readonly number[]
   onFocus: LegFocus
   onView: LegView
   onPress: (leg: ChainLeg) => void
@@ -87,6 +87,7 @@ export const StrikeRow = memo(function StrikeRow({
         strike={row.strike}
         optionsExchange={optionsExchange}
         view={view}
+        cols={cols}
         itm={itm}
         preferred={asked && askOpen}
         onFocus={onFocus}
@@ -115,13 +116,14 @@ export const StrikeRow = memo(function StrikeRow({
   )
 })
 
-/** One leg: its live LTP while the feed is live, its four cells, and OK to open its chart. */
+/** One leg: its live LTP while the feed is live, its cells, and OK to open its chart. */
 const Half = memo(function Half({
   leg,
   side,
   strike,
   optionsExchange,
   view,
+  cols,
   itm,
   preferred,
   onFocus,
@@ -132,7 +134,8 @@ const Half = memo(function Half({
   side: Side
   strike: number
   optionsExchange: string
-  view: LadderView
+  view: LadderShown
+  cols: readonly number[]
   itm: boolean
   preferred: boolean
   onFocus: LegFocus
@@ -175,7 +178,14 @@ const Half = memo(function Half({
       restBorderColor="transparent"
       style={[styles.half, { backgroundColor: itm ? ladder[scheme].itm : c.card }]}
     >
-      <LegCells id={id} leg={shown} shows={showsOf(shown, view)} side={side} view={view} />
+      <LegCells
+        id={id}
+        leg={shown}
+        shows={showsOf(shown, view)}
+        side={side}
+        view={view}
+        cols={cols}
+      />
     </Focusable>
   )
 })
@@ -185,17 +195,17 @@ const Half = memo(function Half({
  * changes. `mergeLeg` makes a new leg each tick, and in the Greeks view a tick changes the LTP,
  * which no cell shows (final review (m)).
  */
-function showsOf(leg: ChainLeg, view: LadderView): string {
-  return view === 'greeks'
-    ? `${leg.vega}|${leg.theta}|${leg.gamma}|${leg.delta}`
-    : `${leg.oi}|${leg.implied_volatility}|${leg.ltp}|${leg.prev_close}|${leg.ltpMissing}`
+function showsOf(leg: ChainLeg, view: LadderShown): string {
+  const greeks = `${leg.vega}|${leg.theta}|${leg.gamma}|${leg.delta}`
+  const prices = `${leg.oi}|${leg.implied_volatility}|${leg.ltp}|${leg.prev_close}|${leg.ltpMissing}`
+  return view === 'both' ? `${greeks}|${prices}` : view === 'greeks' ? greeks : prices
 }
 
 /**
- * A half's four cells in `view`, outer to inner on the call's side and mirrored on the put's: one
- * element under the focusable half, never an array (see the header). A change reads in the
- * ladder's rise or fall shade, the rest in the card's words. Memo'd on the values it shows
- * (`shows`), not the leg object.
+ * A half's cells in `view` (four, or both views' eight), outer to inner on the call's side and
+ * mirrored on the put's: one element under the focusable half, never an array (see the header). A
+ * change reads in the ladder's rise or fall shade, the rest in the card's words. Memo'd on the
+ * values it shows (`shows`), not the leg object.
  */
 const LegCells = memo(
   function LegCells({
@@ -203,19 +213,21 @@ const LegCells = memo(
     leg,
     side,
     view,
+    cols,
   }: {
     id: string
     leg: ChainLeg
     /** `showsOf(leg, view)`: what the cells show; the memo compares it in place of `leg`. */
     shows: string
     side: Side
-    view: LadderView
+    view: LadderShown
+    cols: readonly number[]
   }) {
     const { c, scheme } = useTheme()
     const tone = ladder[scheme]
     const cells = legCells(leg, view)
     const ordered = side === 'ce' ? cells : [...cells].reverse()
-    const widths = side === 'ce' ? OUTER_TO_INNER : INNER_TO_OUTER
+    const widths = side === 'ce' ? cols : [...cols].reverse()
     return (
       <>
         {ordered.map((cell, i) => (
@@ -238,7 +250,12 @@ const LegCells = memo(
       </>
     )
   },
-  (a, b) => a.shows === b.shows && a.id === b.id && a.side === b.side && a.view === b.view,
+  (a, b) =>
+    a.shows === b.shows &&
+    a.id === b.id &&
+    a.side === b.side &&
+    a.view === b.view &&
+    a.cols === b.cols,
 )
 
 /** The spot's own row between the strikes around it: the chain's last read of the underlying. */

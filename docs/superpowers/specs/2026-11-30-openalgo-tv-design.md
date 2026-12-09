@@ -8,6 +8,8 @@ OpenAlgo TV puts a trader's OpenAlgo charts on a television. It is a **charting-
 Android TV boxes, Fire TV), driven by the TV remote. The trader signs in once with a code they approve on OpenAlgo web,
 and the TV shows the same chart layout, indicators, drawings and watchlists they set up on OpenAlgo web `/trading`, with
 live prices. It never places, modifies or cancels an order (owner, 2026-11-30: "it is only a charting app").
+A build for Samsung's Tizen TVs and Smart Monitors, with the same screens and rules, is designed in
+`2026-12-09-tizen-design.md` (in testing on `feat/tizen`; it needs the owner's OK).
 
 Why: a trader wants their markets on the big screen beside the desk, without a PC, and without typing a 64-character API
 key on a remote. Device sign-in (OpenAlgo 2.0.3.7+) was built for exactly this: its server already registers the
@@ -123,8 +125,10 @@ were not counted in this check.
 
 ### 5.1 First run
 
-1. **Server address.** One field with the TV keyboard, pre-filled `http://192.168.` and a hint
-   "The address you open OpenAlgo at, for example http://192.168.1.10:5000". The app reads
+1. **Server address.** One field with the TV keyboard, empty (after a sign-out it holds the last server's address),
+   and a hint "The address you open OpenAlgo at, for example http://192.168.1.10:5000". A bare address is completed:
+   https for a public name, http and port 5000 on the home network. (It was pre-filled `http://192.168.` until the
+   M70B check on 9 Dec 2026, where an owner with a public https server had to delete it first.) The app reads
    `/.well-known/openalgo-device` and branches as the phone does: device sign-in on, turned off (tells the admin where
    to turn it on), server not ready, OpenAlgo Desktop (not yet), not OpenAlgo.
 2. **Sign in.** The phone's device screen at TV size:
@@ -657,7 +661,8 @@ bottom row (ruling M3-R1, section 5.3).
   them. The header is bounded (task 8b): `Underlying: <name>` gives up width, its words ending in an ellipsis, so the
   longest underlying `chainTargetOf` accepts (40 characters) never pushes the spot, its change or the view pill off
   the 864 dp; the layout test measures the fullest header in Roboto, and `Underlying: NIFTYNXT50` still reads whole
-  beside the fullest spot. The ladder has 21 strikes (`strike_count` 10, ATM centred) plus the spot row, with 7 rows on screen
+  beside the fullest spot. The ladder asks for 3 strikes either side (`strike_count` 3, contributor, 2026-12-10: the 7 strikes
+  its rows hold; ATM centred) plus the spot row, with 7 rows on screen
   (`LADDER_ROW_H` 38 dp, 4 dp between rows) and windowed like the tiles. Each row has a call half and a put half, each
   focusable, with 8 dp side padding and 4 dp top and bottom inside its ring, around a 96 dp strike column. Rows are
   keyed by `strikeId`.
@@ -987,6 +992,12 @@ told which web setup the TV's changes were made over (`markTvChange(base)`), and
 - **Drawings:** each pane's drawings for its own instrument go into the chart; its other instruments' documents are set
   when that instrument is shown. Drawings are read-only: there is no rail and no pointer.
 - **Removed:** the web's theme and comparisons. The flat chart settings are applied after each web apply.
+- **Expired futures** (contributor, 2026-12-10: "swap expired futures for the index automatically"): a pane on an NFO or BFO
+  future whose expiry day has closed (15:30 IST) shows the index in its place, on its index exchange (NIFTY's on
+  `NSE_INDEX`, SENSEX's on `BSE_INDEX`), and an NFO stock future shows the NSE stock. It takes that instrument's
+  drawings and its data's default variant; the future's drawings stay with the future. The same holds for a pane the
+  TV's desk kept, shown or kept off screen, when the app opens. MCX and CDS futures, options and a BFO future on no
+  listed index are left as they are. Nothing is written to the server: the web still names the future.
 
 ## 8. Watchlists (OpenAlgo 2.0.3.9, released 2026-11-30)
 

@@ -34,3 +34,7 @@ coverage/
 !.env.test.example
 # Scratch space for scripts (the frontend extract's staging, the golden pipeline's server)
 .cache/
+# scripts/tizen-probe.mjs builds the Tizen probe here, with the OpenAlgo address it was given
+dist-tizen/
+# scripts/export-web.mjs writes the web export (Tizen) here
+dist-web/
