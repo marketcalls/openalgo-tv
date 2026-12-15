@@ -90,6 +90,12 @@ server's address again), and sign out the old device on OpenAlgo web's Connected
 - [OpenAlgo Mobile](https://github.com/marketcalls/openalgo-mobile): the phone app, which shares its sign-in and chart code with this one.
 - [openalgo-charts](https://github.com/marketcalls/openalgo-charts): the chart library.
 
+## Openflare Technologies Ecosystem
+
+This project is part of the **Openflare Technologies Ecosystem**, created by **Rajandran R** and developed and maintained by **Openflare Technologies**.
+
+Website: [openflare.in](https://openflare.in)
+
 ## License
 
 GNU Affero General Public License v3.0. See [LICENSE](LICENSE).
