@@ -166,11 +166,11 @@ are new for the TV, built with the TV kit. `src/ui/tv/TvTextField.tsx` (not a co
 |---|---|---|---|
 | `src/features/onboarding/flow.ts` | `77b8a83` | `src/features/onboarding/flow.ts` | Trimmed to the server step: `checkServer` reads discovery, then app-info. With no discovery app-info decides the route and its failure is the error line; when discovery answers, app-info is read for the full version only (discovery's `openalgo_version` is major.minor, and Settings shows the version), best effort: a failure leaves the version unknown and never shows an error line (final review fix). New `routeForDiscovery` gives `/device`, `/device-off`, `/desktop-not-yet`, `/not-ready`, `/update` (the phone's version floor, fix round 1) or one error line. The phone's probe and feed test are not copied; its save is `saveSignIn.ts`. |
 | `src/features/onboarding/flow.test.ts` | `77b8a83` | `src/features/onboarding/flow.test.ts` | Written for the TV's `routeForDiscovery` and `checkServer`. |
-| `src/features/onboarding/copy.ts` | `77b8a83` | `src/features/onboarding/copy.ts` | Server, URL-error, device-off (`deviceOffVariant`, `deviceOffText`, `deviceOffAdmin`) and Desktop-not-yet copy only. "phone" is "TV", "tap" is "select", "OpenAlgo Mobile" is "OpenAlgo TV"; no browser button (new `deviceOffPageLine` names the page's address); the scopes sentence names Market data only; new `COPY.prefill`, `COPY.hint`, `NOT_READY_COPY`. |
+| `src/features/onboarding/copy.ts` | `77b8a83` | `src/features/onboarding/copy.ts` | Server, URL-error, device-off (`deviceOffVariant`, `deviceOffText`, `deviceOffAdmin`) and Desktop-not-yet copy only. "phone" is "TV", "tap" is "select", "OpenAlgo Mobile" is "OpenAlgo TV"; no browser button (new `deviceOffPageLine` names the page's address); the scopes sentence names Market data only; new `COPY.hint`, `NOT_READY_COPY` (and `COPY.prefill`, `http://192.168.`, until the M70B check of 9 Dec 2026). |
 | `src/features/onboarding/copy.test.ts` | `77b8a83` | `src/features/onboarding/copy.test.ts` | Written for the TV's copy (Admin and Device sign-in, `/admin` for Desktop, no phone wording). |
 | `src/features/onboarding/context.tsx` | `77b8a83` | `src/features/onboarding/context.tsx` | Draft holds the server step's answer only (no saved profile, signed-out notice or sign-in yet). |
 | `src/features/onboarding/useServerSubmit.ts` | `77b8a83` | `src/features/onboarding/useServerSubmit.ts` | The TV's five routes (`/device`, `/device-off`, `/desktop-not-yet`, `/not-ready`, `/update`), one error line, the same stale-answer guard; no http warning or iOS. |
-| `src/features/onboarding/screens/{ServerScreen,DeviceOffScreen,DesktopNotYetScreen}.tsx`, `components/UrlField.tsx`, `screens/screens.test.tsx` | `77b8a83` | `src/app/(onboarding)/{server,device-off,desktop-not-yet,not-ready}.tsx`, `src/features/onboarding/screens.test.tsx` | Behaviour and wording only; built new with the TV kit (not copied). The server field is pre-filled with the last profile's address, which sign-out keeps (the phone's `draft.existing?.restOrigin`), else `http://192.168.` (final review fix). |
+| `src/features/onboarding/screens/{ServerScreen,DeviceOffScreen,DesktopNotYetScreen}.tsx`, `components/UrlField.tsx`, `screens/screens.test.tsx` | `77b8a83` | `src/app/(onboarding)/{server,device-off,desktop-not-yet,not-ready}.tsx`, `src/features/onboarding/screens.test.tsx` | Behaviour and wording only; built new with the TV kit (not copied). The server field is pre-filled with the last profile's address, which sign-out keeps (the phone's `draft.existing?.restOrigin`), else empty (final review fix; `http://192.168.` until the M70B check of 9 Dec 2026, where it stood in the way of a public https address). |
 | `src/features/onboarding/screens/UpdateScreen.tsx`, `copy.ts` (`COPY.updateFloor`, `tooOldNative`, `tooOldDocker`, `updateVersionText`), `flow.ts` (`serverStep`'s floor) | `77b8a83` | `src/app/(onboarding)/update.tsx`, `src/features/onboarding/copy.ts` (`UPDATE_COPY`, `updateVersionText`), `flow.ts` (`routeForDiscovery`) | Fix round 1 (ruling R9): a web server with no discovery below `MIN_SERVER_VERSION` (or naming no version) routes to `/update` with the phone's floor sentence, version line and native/Docker steps; no Back-only button: Check again (first focus) and Change server. At or above the floor it stays `/device-off` (missing). |
 | `src/features/onboarding/devicePoll.ts`, `devicePoll.test.ts` | `77b8a83` | `src/features/onboarding/devicePoll.ts`, `devicePoll.test.ts` | Copied unchanged (the poll loop: interval, slow_down, 429 doubling, expiry, abort). |
 | `src/features/onboarding/components/DeviceCodePanel.tsx`, `screens/DeviceScreen.tsx`, `copy.ts` (`DEVICE_COPY`, `expiresInText`, `startErrorText`, `pollFailedText`, `scopesMissingText`) | `77b8a83` | `src/features/onboarding/DeviceCodeTv.tsx`, `src/app/(onboarding)/device.tsx`, `src/features/onboarding/copy.ts` | Behaviour and wording only; built new with the TV kit: code left, QR right, buttons bottom right, no "open approval page" button, the TV's fixed scopes (no scopes argument to `start`), the remote's Back ends the poll, no broker check or live-feed step (a later task), save then replace to `/(app)`. |
@@ -233,7 +233,7 @@ storage gate, copy from before sync or drawing budget; custom JavaScript is neve
 | `src/core/chartsync/schemas.ts` | `77b8a83` | `src/core/chartsync/schemas.ts` | Unchanged. |
 | `src/core/chartsync/schemas.test.ts` | `77b8a83` | `src/core/chartsync/schemas.test.ts` | Unchanged. |
 | `src/core/chartsync/files.ts` | `77b8a83` | `src/core/chartsync/files.ts` | Unchanged. |
-| `src/core/chartsync/memoryFiles.ts` | `77b8a83` | `src/core/chartsync/memoryFiles.ts` | Unchanged. |
+| `src/core/chartsync/memoryFiles.ts` | `77b8a83` | `src/core/chartsync/memoryFiles.ts` | Unchanged until 10 Dec 2026, when it began to export its key as `fileKey`, for the web's `storedFiles.ts` (below). The phone needs no change. |
 | `src/core/chartsync/bindings.ts` | `77b8a83` | `src/core/chartsync/bindings.ts` | Unchanged. |
 | `src/core/chartsync/libraryVersions.ts` | `77b8a83` | `src/core/chartsync/libraryVersions.ts` | Unchanged. |
 | `src/core/chartsync/libraryVersions.test.ts` | `77b8a83` | `src/core/chartsync/libraryVersions.test.ts` | Unchanged. It reads the installed `openalgo-charts`, so this task installs `openalgo-charts` `2.7.5` (Global Constraints; task 4 was to add it). |
@@ -933,8 +933,8 @@ Written for the TV (not a copy):
   contract's underlying comes from its symbol (`derivativeOf`, task 3b), and an NSE stock opens its chain without a
   check (the expiry read says when it has none).
 - `src/features/optionchain/useOptionChain.ts` and `useOptionChain.test.tsx`: the expiries, the chain at the shown
-  expiry (`strike_count` 10, `with_greeks` true), and its poll, a `custom` polling consumer at `chainEveryMs` while the
-  screen is active. It stands for the phone's `src/features/optionchain/hooks/useOptionChain.ts`, `useChainFeed.ts` and
+  expiry (`with_greeks` true, `strike_count` the screen's: 3, or 9 at Tizen's Monitor size, since 10 Dec 2026), and
+  its poll, a `custom` polling consumer at `chainEveryMs` while the screen is active. It stands for the phone's `src/features/optionchain/hooks/useOptionChain.ts`, `useChainFeed.ts` and
   `src/market/options/data.ts`, on TanStack Query there. It keeps `data.ts`'s freshness rule (task 7 fix round 1): the
   option chain stays open for days (keep-awake), so while the screen is active the list is read again at
   `expiriesStaleAt`, when the screen shows again with a stale list (the phone's `enabled: active`), when the options
@@ -1184,3 +1184,32 @@ Parts, copied into files the TV already had:
 
 The phone needs none of the TV's changes: its manifest is a phone's (no leanback, no LEANBACK_LAUNCHER), its version
 code is the run's `BUILD_NUMBER`, and its two builds need its two Gradle runs.
+
+## Expired futures show as their index (nothing copied)
+
+Contributor, 10 Dec 2026: "swap expired futures for the index automatically". Nothing was copied from the phone, and no
+copied part changed. Written for the TV (not a copy): `futureOf` in `src/market/instruments/derivative.ts` (a
+future's underlying and expiry, by the same symbol pattern as `derivativeOf`); `spotOfExpiredFuture` in
+`src/market/options/target.ts`, beside that file's copied `INDEX_OPTION_UNDERLYINGS` and `listed`, which are
+unchanged; `withoutExpired` in `src/core/chartsync/projectGrid.ts` (the grid projection is the TV's own; the copied
+`instrumentKey` and `widgetInstrumentKey` are unchanged); and `deskWithoutExpired` in
+`src/features/chart/tvDesk.ts`, applied where a page takes its desk (`useGridPage.ts`). The phone shows the web
+layout's first chart through its own `project.ts`, not checked here for expired futures; whether it wants the same
+rule is the owner's call.
+
+## Samsung: chart sync's files kept between opens, and the TV's model (nothing copied)
+
+Contributor, 10 Dec 2026: "fix items 1 and 2", after a review of what the Samsung build lacked against Android.
+
+- **Chart sync's files.** On Android they are files (`bindings.ts`, expo-file-system), so the web's chart setup and
+  its modules are there at the next app open. On web they were in memory only. Written for the TV (not a copy):
+  `src/core/chartsync/storedFiles.ts` keeps them in memory and writes each change through to a store that outlives
+  the app, read into memory before the first call answers; `src/core/chartsync/bindings.web.ts` gives it IndexedDB.
+  A write the store refuses lasts the app open and deletes the store's older file. The copied `memoryFiles.ts`
+  exports its key as `fileKey` (above); the copied `files.ts` and `bindings.ts` are unchanged.
+- **The TV's model.** Android sends `OpenAlgo TV (<model>)` from expo-device; a Samsung TV's browser names no model.
+  Written for the TV: `src/core/auth/bindings.web.ts`, in place of the copied `bindings.ts` on web, with the same
+  browser calls and the model from `webapis.productinfo.getRealModel()` (the `productinfo` privilege in
+  `tizen/app/config.xml`). The copied `bindings.ts` and `deviceName.ts` are unchanged.
+
+The phone needs none of it: it is Android and iOS only.
