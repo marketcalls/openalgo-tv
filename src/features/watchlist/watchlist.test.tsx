@@ -1091,7 +1091,7 @@ describe('the snapshot and the ticks (Review Focus 4)', () => {
     expect(edge.position).toBe('absolute')
     // focused: the focus colour fills the 3 dp ring around the thin edge
     await focusOn(tileId(RELIANCE))
-    expect(flat(tileId(RELIANCE)).borderColor).toBe(tokens.dark.primary)
+    expect(flat(tileId(RELIANCE)).borderColor).toBe(tokens.dark.ring)
     expect(flat(tileId(RELIANCE)).borderWidth).toBe(focus.ringWidth)
     expect(flat('wl-edge-NSE-RELIANCE').borderColor).toBe(profit)
     expect(flat(tileId(HDFCBANK)).borderColor).toBe('transparent')

@@ -149,7 +149,7 @@ The colours, theme, text and QR code the TV screens use. The TV-only components 
 | Mobile path | Mobile commit | TV path | What changed |
 |---|---|---|---|
 | `src/ui/tokens.ts` | `77b8a83` | `src/ui/tokens.ts` | Kept `light`, `dark` and `trade`; the `analyzer` and `status` groups are removed. Added `spacing` (48/27 dp safe area), `type` (10-foot sizes) and `focus` (3 dp ring, scale 1.05 over 150 ms). |
-| `src/ui/theme.tsx` | `77b8a83` | `src/ui/theme.tsx` | No `useColorScheme` or `system` (dark by default, the preference is the scheme); `analyzer` and `status` removed; `focus` colour added (the palette's `primary`: the phone's `accent` is `#262626` on a `#0a0a0a` background, too faint for a ring). |
+| `src/ui/theme.tsx` | `77b8a83` | `src/ui/theme.tsx` | No `useColorScheme` or `system` (dark by default, the preference is the scheme); `analyzer` and `status` removed; `focus` colour added: the v3 accent (the palette's `ring`: Live light #c003a0, Live dark #f94ad3), as the OpenAlgo TV v3 boards draw every focus ring (until the v3 redesign it was the palette's `primary`, the ink). |
 | `src/ui/Text.tsx` | `77b8a83` | `src/ui/Text.tsx` | Sizes from the TV `type` tokens; `mono` variant replaced by `code` (large, for the device code). |
 | `src/ui/QrCode.tsx` | `77b8a83` | `src/ui/QrCode.tsx` | Unchanged. |
 | `src/ui/QrCode.test.tsx` | `77b8a83` | `src/ui/QrCode.test.tsx` | Unchanged. |

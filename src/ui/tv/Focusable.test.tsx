@@ -38,7 +38,7 @@ test('focus shows a 3 dp accent ring and grows to 1.05 over 150 ms; blur drops b
   await fireEvent(screen.getByTestId('f'), 'focus')
   const on = flat(screen.getByTestId('f'))
   expect(on.borderWidth).toBe(3)
-  expect(on.borderColor).toBe(tokens.dark.primary)
+  expect(on.borderColor).toBe(tokens.dark.ring)
   // the gentle grow of design 5.0, on the native driver so a busy JS thread never stutters it
   expect(started()).toEqual([{ toValue: 1.05, duration: 150, useNativeDriver: true }])
   await fireEvent(screen.getByTestId('f'), 'blur')
@@ -63,7 +63,7 @@ test('held: the ring and the grow stay while the focus is in what it holds (a fr
   await rerender(at(true))
   expect(flat(screen.getByTestId('f'))).toMatchObject({
     borderWidth: 3,
-    borderColor: tokens.dark.primary,
+    borderColor: tokens.dark.ring,
   })
   expect(last()).toBe(1.05)
   await rerender(at(false))
@@ -74,7 +74,7 @@ test('held: the ring and the grow stay while the focus is in what it holds (a fr
   await rerender(at(true))
   const n = started().length
   await fireEvent(screen.getByTestId('f'), 'blur')
-  expect(flat(screen.getByTestId('f')).borderColor).toBe(tokens.dark.primary)
+  expect(flat(screen.getByTestId('f')).borderColor).toBe(tokens.dark.ring)
   expect(started()).toHaveLength(n)
   expect(last()).toBe(1.05)
   // let go: both go
@@ -128,7 +128,7 @@ test('grow={false} keeps scale 1 when focused; the 3 dp ring still shows (a pane
   await fireEvent(screen.getByTestId('f'), 'focus')
   const on = flat(screen.getByTestId('f'))
   expect(on.borderWidth).toBe(3)
-  expect(on.borderColor).toBe(tokens.dark.primary)
+  expect(on.borderColor).toBe(tokens.dark.ring)
   expect(on.transform).toEqual([{ scale: 1 }])
   expect(started()).toEqual([])
 })
@@ -144,7 +144,7 @@ test('onFocus hears each focus that arrives, and the ring still shows', async ()
   await fireEvent(screen.getByTestId('f'), 'blur')
   await fireEvent(screen.getByTestId('f'), 'focus')
   expect(onFocus).toHaveBeenCalledTimes(2)
-  expect(flat(screen.getByTestId('f')).borderColor).toBe(tokens.dark.primary)
+  expect(flat(screen.getByTestId('f')).borderColor).toBe(tokens.dark.ring)
 })
 
 test('onBlur hears each focus that leaves, and the ring goes', async () => {
@@ -168,7 +168,7 @@ test('restBorderColor is its edge at rest; the focus ring replaces it while focu
   )
   expect(flat(screen.getByTestId('f')).borderColor).toBe('#123456')
   await fireEvent(screen.getByTestId('f'), 'focus')
-  expect(flat(screen.getByTestId('f')).borderColor).toBe(tokens.dark.primary)
+  expect(flat(screen.getByTestId('f')).borderColor).toBe(tokens.dark.ring)
   await fireEvent(screen.getByTestId('f'), 'blur')
   expect(flat(screen.getByTestId('f')).borderColor).toBe('#123456')
 })
