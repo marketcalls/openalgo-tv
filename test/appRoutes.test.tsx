@@ -504,7 +504,7 @@ describe('Settings', () => {
     await settings()
     expect(screen.getByTestId('settings-server')).toHaveTextContent('http://192.168.1.6:5000')
     expect(screen.getByTestId('settings-openalgo')).toHaveTextContent('2.0.3.7')
-    expect(screen.getByTestId('settings-app')).toHaveTextContent('0.2.0')
+    expect(screen.getByTestId('settings-app')).toHaveTextContent('0.2.1')
     expect(screen.getByTestId('settings-theme')).toHaveTextContent('Dark')
     expect(screen.getByTestId('settings-sign-out')).toBeTruthy()
   })
