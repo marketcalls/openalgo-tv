@@ -17,19 +17,24 @@ import { memo, useMemo, useState } from 'react'
 import { type HostInstance, ScrollView, StyleSheet, TVFocusGuideView, View } from 'react-native'
 import { toDdmmmyy } from '~/market/options/expiry'
 import { useTheme } from '~/ui/theme'
-import { spacing } from '~/ui/tokens'
+import { densePill, spacing } from '~/ui/tokens'
 import { TvButton } from '~/ui/tv/TvButton'
 import { tokens } from '~/ui/v3-tokens'
+import { CHAIN_ROWS } from './layout'
 import { expiryChip } from './model'
 
 /** The empty pills while the expiries are read. */
 const FRAMES = [0, 1, 2, 3]
 
-/** The board's expiry row (Paper: Option chain / Live light, Expiries): 56 high, pills 12 apart. */
-const ROW_HEIGHT = 56
+/**
+ * The expiry row (Paper: Option chain / Live light, Expiries), pills 12 apart. Its height is the
+ * one layout.ts budgets for it, a dense pill's 36 dp: the board is drawn at about twice the app's
+ * size, and its 56 dp row put the screen's stack at 496 dp of the 486 (review finding F).
+ */
+const ROW_HEIGHT = CHAIN_ROWS.expiries
 const PILL_GAP = 12
-/** The board's loading frame: 48 high, 160 wide at least, radius 8, the pressed fill. */
-const FRAME = { height: 48, minWidth: 160, radius: 8 } as const
+/** A loading frame: a dense pill's height, 160 wide at least, radius 8, the pressed fill. */
+const FRAME = { height: densePill.height, minWidth: 160, radius: 8 } as const
 
 /** An expiry's code in a testID: DDMMMYY. */
 export const expiryCode = (e: string): string => toDdmmmyy(e) ?? e
