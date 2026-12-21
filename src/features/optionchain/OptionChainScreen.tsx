@@ -83,12 +83,13 @@ import {
 import { fmtPct, fmtPrice, fmtSigned, signOf } from '~/ui/format'
 import { Text } from '~/ui/Text'
 import { useTheme } from '~/ui/theme'
-import { dayText, focus, spacing } from '~/ui/tokens'
+import { focus, spacing } from '~/ui/tokens'
 import { centredFirstRow, firstShownAround } from '~/ui/tv/rowWindow'
-import { Screen } from '~/ui/tv/Screen'
 import { TvButton } from '~/ui/tv/TvButton'
+import { TvFrame } from '~/ui/tv/TvFrame'
 import { useKeepAwake } from '~/ui/tv/useKeepAwake'
 import { WindowedRows } from '~/ui/tv/WindowedRows'
+import { tokens } from '~/ui/v3-tokens'
 import {
   CHAIN_COPY,
   CHAIN_HINT,
@@ -209,6 +210,7 @@ function shownList({ view, shown }: WatchlistsState): WebList | null {
 export function OptionChainScreen({ from }: { from: Inst | null }) {
   const router = useRouter()
   const active = useScreenActive()
+  const { c, scheme } = useTheme()
   const watchlists = useWatchlists()
   // one ticker for the screen: the legs and the header's spot are told of their ticks together, one
   // commit per window, not each on its own trailing timer (final review; the watchlist's way)
@@ -673,7 +675,7 @@ export function OptionChainScreen({ from }: { from: Inst | null }) {
 
   return (
     <QuoteTickerContext.Provider value={ticker}>
-      <Screen>
+      <TvFrame theme={scheme} ground="canvas" hint="">
         <View testID="oc-screen" style={styles.column}>
           <View testID="oc-header" style={styles.header}>
             <TvButton
@@ -770,13 +772,19 @@ export function OptionChainScreen({ from }: { from: Inst | null }) {
               variant="caption"
               tone="muted"
               numberOfLines={1}
-              style={styles.footer}
+              style={[styles.footer, { color: c.textSecondary }]}
             >
               {footer}
             </Text>
           </View>
           <View style={styles.hintRow}>
-            <Text testID="oc-hint" variant="caption" tone="muted" numberOfLines={1}>
+            <Text
+              testID="oc-hint"
+              variant="caption"
+              tone="muted"
+              numberOfLines={1}
+              style={{ color: c.textSecondary }}
+            >
               {hint}
             </Text>
           </View>
@@ -791,7 +799,7 @@ export function OptionChainScreen({ from }: { from: Inst | null }) {
             </View>
           ) : null}
         </View>
-      </Screen>
+      </TvFrame>
     </QuoteTickerContext.Provider>
   )
 }
@@ -825,9 +833,9 @@ function SpotWords({ ltp, prev }: { ltp: number | undefined; prev: number | unde
   const pct = change !== undefined && prev !== undefined ? (change / prev) * 100 : undefined
   const dir = signOf(change)
   const { c, scheme } = useTheme()
-  // change text is the day text colour (4.5:1 in both themes), one day colour app-wide (final
-  // review (j))
-  const tone = dir > 0 ? dayText[scheme].profit : dir < 0 ? dayText[scheme].loss : c.mutedForeground
+  // the change is the v3 profit or loss, the same as the day's text app-wide (final review (j))
+  const roles = tokens.roles[scheme]
+  const tone = dir > 0 ? roles.profit : dir < 0 ? roles.loss : c.mutedForeground
   return (
     <View style={styles.spot}>
       <Text testID="oc-spot" numberOfLines={1} style={styles.spotPrice}>
@@ -844,6 +852,7 @@ function SpotWords({ ltp, prev }: { ltp: number | undefined; prev: number | unde
 
 /** The columns' names over the ladder, in its columns' places. */
 function ColumnHead({ view }: { view: LadderView }) {
+  const { c } = useTheme()
   const words = LADDER_HEAD[view]
   const cell = (w: string, width: number, align: 'right' | 'left' | 'center') => (
     <Text
@@ -851,7 +860,7 @@ function ColumnHead({ view }: { view: LadderView }) {
       variant="caption"
       tone="muted"
       numberOfLines={1}
-      style={[styles.headCell, { width, textAlign: align }]}
+      style={[styles.headCell, { width, textAlign: align, color: c.textSecondary }]}
     >
       {w}
     </Text>

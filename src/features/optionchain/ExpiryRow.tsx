@@ -17,12 +17,19 @@ import { memo, useMemo, useState } from 'react'
 import { type HostInstance, ScrollView, StyleSheet, TVFocusGuideView, View } from 'react-native'
 import { toDdmmmyy } from '~/market/options/expiry'
 import { useTheme } from '~/ui/theme'
-import { densePill, focus, spacing } from '~/ui/tokens'
+import { spacing } from '~/ui/tokens'
 import { TvButton } from '~/ui/tv/TvButton'
+import { tokens } from '~/ui/v3-tokens'
 import { expiryChip } from './model'
 
 /** The empty pills while the expiries are read. */
 const FRAMES = [0, 1, 2, 3]
+
+/** The board's expiry row (Paper: Option chain / Live light, Expiries): 56 high, pills 12 apart. */
+const ROW_HEIGHT = 56
+const PILL_GAP = 12
+/** The board's loading frame: 48 high, 160 wide at least, radius 8, the pressed fill. */
+const FRAME = { height: 48, minWidth: 160, radius: 8 } as const
 
 /** An expiry's code in a testID: DDMMMYY. */
 export const expiryCode = (e: string): string => toDdmmmyy(e) ?? e
@@ -48,7 +55,8 @@ export const ExpiryRow = memo(function ExpiryRow({
   onFocus: (expiry: string) => void
   onPress: (expiry: string) => void
 }) {
-  const { c } = useTheme()
+  const { scheme } = useTheme()
+  const roles = tokens.roles[scheme]
   const [dest, setDest] = useState<HostInstance | null>(null)
   const destinations = useMemo(() => (dest === null ? [] : [dest]), [dest])
   const now = Date.now()
@@ -63,6 +71,7 @@ export const ExpiryRow = memo(function ExpiryRow({
       style={styles.row}
     >
       <ScrollView
+        testID="oc-expiry-scroll"
         horizontal
         showsHorizontalScrollIndicator={false}
         style={styles.scroll}
@@ -73,7 +82,7 @@ export const ExpiryRow = memo(function ExpiryRow({
               <View
                 key={i}
                 testID={`oc-expiry-frame-${i}`}
-                style={[styles.frame, { backgroundColor: c.secondary }]}
+                style={[styles.frame, { backgroundColor: roles.pressed }]}
               />
             ))
           : expiries.map((e) => {
@@ -100,20 +109,20 @@ export const ExpiryRow = memo(function ExpiryRow({
 })
 
 const styles = StyleSheet.create({
-  row: { height: densePill.height, flexDirection: 'row', alignItems: 'center' },
-  // one dp above and below the 36 dp row, so a focused pill's grow (1.05) is not cut by the scroll
+  row: { height: ROW_HEIGHT, flexDirection: 'row', alignItems: 'center' },
+  // one dp above and below the row's pills, so a focused pill's grow (1.05) is not cut by the scroll
   scroll: { flexGrow: 1, flexShrink: 1, marginVertical: -1 },
   pills: {
-    gap: spacing.sm,
+    gap: PILL_GAP,
     paddingHorizontal: spacing.sm,
     paddingVertical: 1,
     alignItems: 'center',
   },
   frame: {
-    width: 96,
-    height: densePill.height,
-    borderRadius: 999,
-    borderWidth: focus.ringWidth,
+    minWidth: FRAME.minWidth,
+    height: FRAME.height,
+    borderRadius: FRAME.radius,
+    borderWidth: 1,
     borderColor: 'transparent',
   },
 })

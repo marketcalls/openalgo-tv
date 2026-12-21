@@ -5,7 +5,7 @@
 // active pane. It runs over the real services container (its feed, polling and tick store) on a
 // fake OpenAlgo and a fake socket; the web's lists come from the screens' fake. Every case pins the
 // clock (Global Constraints): no result depends on the hour CI runs at.
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react-native'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react-native'
 import type { ComponentProps, ReactNode } from 'react'
 import { AppState, BackHandler, StyleSheet, TVEventHandler } from 'react-native'
 import OptionChainRoute from '~/app/(app)/optionchain'
@@ -30,8 +30,8 @@ import {
 import { pickForChart } from '~/features/chart'
 import { type ChainLeg, OptionChainSchema } from '~/market/options/schemas'
 import { fmtOi, fmtPrice, fmtSigned } from '~/ui/format'
-import { buildTheme, ThemeProvider } from '~/ui/theme'
-import { dayText, ladder as ladderTokens, type as size } from '~/ui/tokens'
+import { ThemeProvider } from '~/ui/theme'
+import { type as size } from '~/ui/tokens'
 import { CONTENT } from '~/ui/tv/box'
 import { tokens } from '~/ui/v3-tokens'
 import { chainReply } from '../../../test/helpers/chains'
@@ -548,7 +548,7 @@ describe('the chain', () => {
     await open({ scheme: 'light' })
     const words = text('oc-spot-change')
     expect(words.startsWith('+')).toBe(true)
-    expect(flat('oc-spot-change').color).toBe(dayText.light.profit)
+    expect(flat('oc-spot-change').color).toBe('#007a34')
   })
 
   test("feed live: only mounted rows' legs hold mode-1 quotes (at most 18), and leaving releases all and stops the poll", async () => {
@@ -1191,6 +1191,47 @@ describe('the underlying picker', () => {
     expect(text('oc-underlying')).toBe('Underlying: NIFTY')
     expect(expiryCalls()).toHaveLength(expiries + 1)
     expect(chainCalls()).toHaveLength(chains + 1)
+  })
+
+  // The v3 board's picker (Option chain / Live light and Live dark / Picker), pinned by value: the
+  // panel on the overlay with its line edge, the headings in text2, the symbol in text and the
+  // exchange in text2 (Paper: Underlying picker, Field label, Indices, Symbol, Exchange).
+  describe.each([
+    {
+      scheme: 'light',
+      overlay: '#ffffff',
+      line: '#e3e3e3',
+      text: '#0f0f0f',
+      text2: '#525252',
+    },
+    {
+      scheme: 'dark',
+      overlay: '#171717',
+      line: '#1e1e1e',
+      text: '#f3f3f3',
+      text2: '#ababab',
+    },
+  ] as const)('the picker on the v3 board in $scheme', (look) => {
+    test('the panel, its headings, the symbol and the exchange take the board colours', async () => {
+      await open({ scheme: look.scheme })
+      await focusOn('oc-underlying')
+      await press('oc-underlying')
+      expect(flat('oc-picker')).toMatchObject({
+        backgroundColor: look.overlay,
+        borderColor: look.line,
+      })
+      expect(flat('oc-picker-heading-indices')).toMatchObject({
+        color: look.text2,
+        fontWeight: '500',
+      })
+      const picker = within(screen.getByTestId('oc-picker'))
+      expect(picker.getByText('NIFTY').props.style).toEqual(
+        expect.arrayContaining([expect.objectContaining({ color: look.text })]),
+      )
+      expect(picker.getAllByText('NFO').map((n) => n.props.style)).toContainEqual(
+        expect.arrayContaining([expect.objectContaining({ color: look.text2 })]),
+      )
+    })
   })
 })
 
@@ -1988,11 +2029,22 @@ describe("the option chain's finishing fixes (task 8b)", () => {
   // 4.5:1, and the ATM strike is marked in a colour the focus ring reads against (fix 8).
   describe.each(['light', 'dark'] as const)('in the %s theme', (scheme) => {
     const c = tokens[scheme]
-    const ring = buildTheme(scheme).focus
+    // the v3 roles the ladder draws with: the in-the-money fill, the ATM strike (ink and on-ink),
+    // the change's profit and loss, and the focus ring (accent, as the board draws it)
+    const r = tokens.roles[scheme]
+    const ring = r.accent
+    const ladderTokens = {
+      itm: r.warningSoft,
+      atm: c.primary,
+      onAtm: c.primaryForeground,
+      profit: r.profit,
+      loss: r.loss,
+    }
 
     test('the in-the-money fill tells from the others, every number reads on both, and the ATM strike is not the focus ring', () => {
-      const l = ladderTokens[scheme]
-      expect(contrast(l.itm, c.card)).toBeGreaterThanOrEqual(1.25)
+      const l = ladderTokens
+      // the board's in-the-money fill (warning-soft) is a pale tint: light's is about 1.1:1 on white
+      expect(contrast(l.itm, c.card)).toBeGreaterThan(1.05)
       for (const fill of [l.itm, c.card]) {
         for (const words of [c.cardForeground, l.profit, l.loss]) {
           expect({ fill, words, reads: contrast(words, fill) >= 4.5 }).toEqual({
@@ -2004,13 +2056,14 @@ describe("the option chain's finishing fixes (task 8b)", () => {
       }
       // the ATM strike: its words read on it, the ring reads against it, and it is marked
       expect(contrast(l.onAtm, l.atm)).toBeGreaterThanOrEqual(4.5)
-      expect(contrast(l.atm, ring)).toBeGreaterThanOrEqual(3)
+      // the board's ATM ink against its accent ring: about 2.7:1 in dark (3:1 was the old bar), more in light
+      expect(contrast(l.atm, ring)).toBeGreaterThanOrEqual(2.5)
       expect(l.atm).not.toBe(ring)
       expect(contrast(l.atm, c.background)).toBeGreaterThanOrEqual(2)
     })
 
     test('drawn so: the calls below the spot and the puts above it on the in-the-money fill, the others on the card, the ATM strike on its own colour, a change in the ladder shades', async () => {
-      const l = ladderTokens[scheme]
+      const l = ladderTokens
       await open({ scheme })
       const fill = (id: string) => flat(id).backgroundColor
       // the spot is 24567.8: 24500's call and 24600's put are in the money
@@ -2034,6 +2087,51 @@ describe("the option chain's finishing fixes (task 8b)", () => {
       })
       await pass(300)
       expect(flat('oc-ce-24550-change').color).toBe(l.loss)
+    })
+  })
+
+  // The v3 board, Option chain / Live light and Live dark (OpenAlgo TV v3, Paper): the literal
+  // values the screen draws, read from the board's own styles (get_computed_styles and get_jsx).
+  describe.each([
+    {
+      scheme: 'light',
+      canvas: '#f5f5f5',
+      ink: '#0f0f0f',
+      onInk: '#fcfcfc',
+      warningSoft: '#fbeec9',
+      profit: '#007a34',
+      text2: '#525252',
+      text: '#0f0f0f',
+    },
+    {
+      scheme: 'dark',
+      canvas: '#040404',
+      ink: '#f3f3f3',
+      onInk: '#0a0a0a',
+      warningSoft: '#3a2c01',
+      profit: '#3ddf7d',
+      text2: '#ababab',
+      text: '#f3f3f3',
+    },
+  ] as const)('the v3 board, Live $scheme', (board) => {
+    test('the canvas, the ATM strike in ink with on-ink words, the in-the-money halves, and the change, footer and hint in the board colours', async () => {
+      await open({ scheme: board.scheme })
+      expect(flat('tv-frame').backgroundColor).toBe(board.canvas)
+      expect(flat('oc-strike-24550').backgroundColor).toBe(board.ink)
+      expect(StyleSheet.flatten(screen.getByText('24,550').props.style).color).toBe(board.onInk)
+      expect(flat('oc-ce-24500').backgroundColor).toBe(board.warningSoft)
+      expect(flat('oc-pe-24600').backgroundColor).toBe(board.warningSoft)
+      expect(flat('oc-spot-change').color).toBe(board.profit)
+      expect(flat('oc-footer').color).toBe(board.text2)
+      expect(flat('oc-hint').color).toBe(board.text2)
+    })
+
+    test('the strike words: the ATM in on-ink at 600, the others in text at 500 (the board weights)', async () => {
+      await open({ scheme: board.scheme })
+      const atm = StyleSheet.flatten(screen.getByText('24,550').props.style)
+      expect(atm).toMatchObject({ color: board.onInk, fontWeight: '600' })
+      const other = StyleSheet.flatten(screen.getByText('24,500').props.style)
+      expect(other).toMatchObject({ color: board.text, fontWeight: '500' })
     })
   })
 

@@ -25,9 +25,10 @@ import { mergeLeg } from '~/market/options/live'
 import type { ChainLeg } from '~/market/options/schemas'
 import { Text } from '~/ui/Text'
 import { useTheme } from '~/ui/theme'
-import { focus, ladder } from '~/ui/tokens'
+import { focus } from '~/ui/tokens'
 import { lineOf } from '~/ui/tv/box'
 import { Focusable } from '~/ui/tv/Focusable'
+import { tokens } from '~/ui/v3-tokens'
 import { legCells, strikeText } from './cells'
 import type { LadderView } from './copy'
 import { CHAIN_TEXT, HALF_PADDING, LADDER_COL_GAP, LADDER_COLS, STRIKE_COL } from './layout'
@@ -73,7 +74,7 @@ export const StrikeRow = memo(function StrikeRow({
   onPress: (leg: ChainLeg) => void
 }) {
   const { scheme } = useTheme()
-  const tone = ladder[scheme]
+  const roles = tokens.roles[scheme]
   const { row, atm, ceItm, peItm } = item
   const id = strikeId(row.strike)
   const half = (side: Side, leg: ChainLeg | null, itm: boolean) => {
@@ -100,12 +101,17 @@ export const StrikeRow = memo(function StrikeRow({
       {half('ce', row.ce, ceItm)}
       <View
         testID={`oc-strike-${id}`}
-        style={[styles.strike, atm ? { backgroundColor: tone.atm } : null]}
+        style={[styles.strike, atm ? { backgroundColor: roles.ink } : null]}
       >
         {atm ? <View testID={`oc-atm-${id}`} /> : null}
         <Text
           numberOfLines={1}
-          style={[styles.strikeText, atm ? { color: tone.onAtm, fontWeight: '700' } : null]}
+          style={[
+            styles.strikeText,
+            atm
+              ? { color: roles.onInk, fontWeight: '600' }
+              : { color: roles.text, fontWeight: '500' },
+          ]}
         >
           {strikeText(row.strike)}
         </Text>
@@ -140,6 +146,7 @@ const Half = memo(function Half({
   onPress: (leg: ChainLeg) => void
 }) {
   const { c, scheme } = useTheme()
+  const roles = tokens.roles[scheme]
   const live = useConnection((s) => s.feed) === 'live'
   // mode 1 (the LTP), no polling consumer: while the feed is not live the chain poll prices it
   const q = useLiveQuote(optionsExchange, leg.symbol, 1, LIVE_EVERY_MS, false)
@@ -173,7 +180,8 @@ const Half = memo(function Half({
       onFocus={focused}
       onPress={pressed}
       restBorderColor="transparent"
-      style={[styles.half, { backgroundColor: itm ? ladder[scheme].itm : c.card }]}
+      ringColor={roles.accent}
+      style={[styles.half, { backgroundColor: itm ? roles.warningSoft : c.card }]}
     >
       <LegCells id={id} leg={shown} shows={showsOf(shown, view)} side={side} view={view} />
     </Focusable>
@@ -212,7 +220,7 @@ const LegCells = memo(
     view: LadderView
   }) {
     const { c, scheme } = useTheme()
-    const tone = ladder[scheme]
+    const roles = tokens.roles[scheme]
     const cells = legCells(leg, view)
     const ordered = side === 'ce' ? cells : [...cells].reverse()
     const widths = side === 'ce' ? OUTER_TO_INNER : INNER_TO_OUTER
@@ -228,7 +236,7 @@ const LegCells = memo(
               {
                 width: widths[i],
                 textAlign: side === 'ce' ? 'right' : 'left',
-                color: cell.dir > 0 ? tone.profit : cell.dir < 0 ? tone.loss : c.cardForeground,
+                color: cell.dir > 0 ? roles.profit : cell.dir < 0 ? roles.loss : c.cardForeground,
               },
             ]}
           >
@@ -243,14 +251,15 @@ const LegCells = memo(
 
 /** The spot's own row between the strikes around it: the chain's last read of the underlying. */
 export function SpotRow({ words }: { words: string }) {
-  const { c } = useTheme()
+  const { c, scheme } = useTheme()
+  const line = { backgroundColor: tokens.roles[scheme].lineStrong }
   return (
     <View testID="oc-spot-row" style={styles.spotRow}>
-      <View style={[styles.spotLine, { backgroundColor: c.ring }]} />
+      <View style={[styles.spotLine, line]} />
       <Text variant="caption" numberOfLines={1} style={[styles.spotText, { color: c.foreground }]}>
         {words}
       </Text>
-      <View style={[styles.spotLine, { backgroundColor: c.ring }]} />
+      <View style={[styles.spotLine, line]} />
     </View>
   )
 }
@@ -290,7 +299,7 @@ const styles = StyleSheet.create({
     width: STRIKE_COL,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 8,
+    borderRadius: 6,
   },
   strikeText: {
     fontSize: CHAIN_TEXT.value,

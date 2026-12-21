@@ -29,6 +29,7 @@ import { firstShownAround } from '~/ui/tv/rowWindow'
 import { TvButton } from '~/ui/tv/TvButton'
 import { TvTextField } from '~/ui/tv/TvTextField'
 import { WindowedRows } from '~/ui/tv/WindowedRows'
+import { tokens } from '~/ui/v3-tokens'
 import { CHAIN_COPY, CHAIN_HINT } from './copy'
 import { PICKER } from './layout'
 
@@ -73,7 +74,9 @@ export const UnderlyingPicker = memo(function UnderlyingPicker({
   /** What the keys do where the focus is in the picker. */
   onHint: (hint: string) => void
 }) {
-  const { c } = useTheme()
+  // the v3 board's roles for the look the picker is in (Live light or Live dark)
+  const { scheme } = useTheme()
+  const roles = tokens.roles[scheme]
   const [query, setQuery] = useState('')
   const search = useSymbolSearch(query)
   const [spot, setSpot] = useState<Spot>('field')
@@ -137,8 +140,8 @@ export const UnderlyingPicker = memo(function UnderlyingPicker({
             <Text
               testID={`oc-picker-heading-${item.id}`}
               variant="caption"
-              tone="muted"
               numberOfLines={1}
+              style={{ fontWeight: '500', color: roles.text2 }}
             >
               {item.words}
             </Text>
@@ -157,7 +160,7 @@ export const UnderlyingPicker = memo(function UnderlyingPicker({
         />
       )
     },
-    [items, listKey, focusFirst, onRowFocus, onPick],
+    [items, listKey, focusFirst, onRowFocus, onPick, roles],
   )
 
   const failed = typed && answer?.kind === 'failed' ? answer : null
@@ -185,7 +188,7 @@ export const UnderlyingPicker = memo(function UnderlyingPicker({
       trapFocusDown
       trapFocusLeft
       trapFocusRight
-      style={[styles.panel, { backgroundColor: c.popover, borderColor: c.border }]}
+      style={[styles.panel, { backgroundColor: roles.overlay, borderColor: roles.line }]}
     >
       <TvTextField
         key={`field:${fieldFocus}`}
@@ -222,7 +225,12 @@ export const UnderlyingPicker = memo(function UnderlyingPicker({
       ) : null}
       {line === '' ? null : (
         <View style={styles.problem}>
-          <Text testID="oc-picker-line" accessibilityRole="alert" numberOfLines={2}>
+          <Text
+            testID="oc-picker-line"
+            accessibilityRole="alert"
+            numberOfLines={2}
+            style={[styles.problemLine, { color: roles.text }]}
+          >
             {line}
           </Text>
           {failed !== null ? (
@@ -255,7 +263,8 @@ function PickerRow({
   onFocus: (item: number) => void
   onPress: (t: ChainTarget) => void
 }) {
-  const { c } = useTheme()
+  const { scheme } = useTheme()
+  const roles = tokens.roles[scheme]
   const [pref] = useState(preferred)
   return (
     <Focusable
@@ -263,9 +272,13 @@ function PickerRow({
       preferred={pref}
       onFocus={() => onFocus(item)}
       onPress={() => onPress(target)}
-      style={[styles.row, { backgroundColor: c.card }]}
+      style={styles.row}
     >
-      <Text numberOfLines={1}>{`${target.underlying} · ${target.optionsExchange}`}</Text>
+      <Text numberOfLines={1}>
+        <Text style={[styles.symbol, { color: roles.text }]}>{target.underlying}</Text>
+        <Text style={{ color: roles.text3 }}>{' · '}</Text>
+        <Text style={{ color: roles.text2 }}>{target.optionsExchange}</Text>
+      </Text>
     </Focusable>
   )
 }
@@ -282,7 +295,16 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
   },
-  heading: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: spacing.md },
-  row: { flex: 1, justifyContent: 'center', paddingHorizontal: spacing.md },
-  problem: { gap: spacing.sm, alignItems: 'flex-start' },
+  heading: { flex: 1, justifyContent: 'flex-end', paddingLeft: spacing.md, paddingTop: spacing.xs },
+  row: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  symbol: { fontWeight: '500' },
+  problem: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, paddingLeft: spacing.lg },
+  problemLine: { flexShrink: 1 },
 })
