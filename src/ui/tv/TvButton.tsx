@@ -104,5 +104,5 @@ const styles = StyleSheet.create({
   dense: { height: densePill.height, paddingHorizontal: densePill.paddingX, paddingVertical: 0 },
   selected: { fontWeight: '700' },
   shrink: { flexShrink: 1, minWidth: 0 },
-  disabled: { opacity: 0.4 },
+  disabled: { opacity: 0.5 },
 })

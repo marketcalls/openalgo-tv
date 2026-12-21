@@ -169,3 +169,41 @@ test('selected (the list shown): bold words and a stronger edge at rest, and the
   await render(<TvButton testID="n" label="Nifty 50" dense onPress={() => {}} />)
   expect(flat(screen.getByText('Nifty 50')).fontWeight).toBeUndefined()
 })
+
+// v3 skin (OpenAlgo TV v3 Paper file, TvButton CaDZ): literal values for both looks. The rest
+// fill, words and edge come from v3-tokens (the Paper file's Live dark and Live light tokens).
+describe.each([
+  ['dark', { fill: '#131313', words: '#f3f3f3', edge: '#1e1e1e', focus: '#f3f3f3' }],
+  ['light', { fill: '#f6f6f6', words: '#0f0f0f', edge: '#e3e3e3', focus: '#0f0f0f' }],
+] as const)('v3 literal values, %s', (scheme, want) => {
+  beforeEach(() => usePrefs.setState({ ...PREFS_DEFAULTS, theme: scheme }))
+
+  test('at rest the pill, its words and its edge are the v3 literals', async () => {
+    await render(
+      <ThemeProvider>
+        <TvButton testID="b" label="Layout" onPress={() => {}} />
+      </ThemeProvider>,
+    )
+    expect(flat(screen.getByTestId('b'))).toMatchObject({
+      backgroundColor: want.fill,
+      borderColor: want.edge,
+    })
+    expect(flat(screen.getByText('Layout')).color).toBe(want.words)
+  })
+
+  test('focused: the ring is the v3 literal, and disabled dims to half strength', async () => {
+    await render(
+      <ThemeProvider>
+        <TvButton testID="b" label="Layout" onPress={() => {}} />
+      </ThemeProvider>,
+    )
+    await fireEvent(screen.getByTestId('b'), 'focus')
+    expect(flat(screen.getByTestId('b')).borderColor).toBe(want.focus)
+    await render(
+      <ThemeProvider>
+        <TvButton testID="d" label="Layout" disabled onPress={() => {}} />
+      </ThemeProvider>,
+    )
+    expect(flat(screen.getByTestId('d')).opacity).toBe(0.5)
+  })
+})
