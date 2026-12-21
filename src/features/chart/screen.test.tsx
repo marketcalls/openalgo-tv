@@ -668,9 +668,9 @@ describe('a page that does not load', () => {
     expect(timedOut).toHaveLength(1)
     const look = Object.assign({}, ...[screen.getByTestId('chart-reload').props.style].flat(9))
     expect(look).toMatchObject({
-      borderRadius: 999,
+      borderRadius: 8,
       backgroundColor: tokens.dark.secondary,
-      borderWidth: 3,
+      borderWidth: 2,
       borderColor: tokens.dark.border,
     })
     expect(text('chart-reload')).toBe('Reload')
@@ -1235,9 +1235,9 @@ describe('a pane in trouble (task 7b)', () => {
     const look = (id: string) =>
       Object.assign({}, ...[screen.getByTestId(id).props.style].flat(9)) as Record<string, unknown>
     const PILL = {
-      borderRadius: 999,
+      borderRadius: 8,
       backgroundColor: tokens.dark.secondary,
-      borderWidth: 3,
+      borderWidth: 2,
       borderColor: tokens.dark.border,
     }
     await setup()
@@ -1247,7 +1247,7 @@ describe('a pane in trouble (task 7b)', () => {
     expect(look('pane-notice-reload')).toMatchObject(PILL)
     expect(screen.getByTestId('pane-notice-reload').props.hasTVPreferredFocus).toBe(true)
     await fireEvent(screen.getByTestId('pane-notice-reload'), 'focus')
-    expect(look('pane-notice-reload')).toMatchObject({ borderColor: tokens.dark.primary })
+    expect(look('pane-notice-reload')).toMatchObject({ borderColor: tokens.dark.ring })
     expect(text('pane-notice-reload')).toBe('Reload')
     await press('pane-notice-reload')
     expect(pushes(GRID_TOPICS.redraw)).toEqual([{ pane: 'p0' }])
@@ -2030,7 +2030,7 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
       {},
       ...[screen.getByTestId('chart-tool-zoom-in').props.style].flat(9),
     ) as Record<string, unknown>
-    expect(style).toMatchObject({ borderWidth: 3, borderColor: tokens.dark.primary })
+    expect(style).toMatchObject({ borderWidth: 2, borderColor: tokens.dark.ring })
     expect(hint()).toBe(HINT_COPY.toolbar)
     // Left and Right move along the row: every hint in it says so (Milestone 3, task 5)
     expect(HINT_COPY.toolbar).toBe('OK: apply · Left/Right: move · Up: back to the chart')
@@ -2231,9 +2231,9 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
       expect([id, look(id)]).toEqual([
         id,
         expect.objectContaining({
-          borderRadius: 999,
+          borderRadius: 8,
           backgroundColor: tokens.dark.secondary,
-          borderWidth: 3,
+          borderWidth: 2,
           borderColor: tokens.dark.border,
         }),
       ])
@@ -2241,9 +2241,9 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
     for (const id of ['tool-watchlist', 'chart-tool-grid', 'top-settings']) {
       await fireEvent(screen.getByTestId(id), 'focus')
       expect(look(id)).toMatchObject({
-        borderRadius: 999,
+        borderRadius: 8,
         backgroundColor: tokens.dark.secondary,
-        borderColor: tokens.dark.primary,
+        borderColor: tokens.dark.ring,
       })
       await fireEvent(screen.getByTestId(id), 'blur')
     }
@@ -2530,15 +2530,15 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
         expect([id, look(id)]).toEqual([
           id,
           expect.objectContaining({
-            borderRadius: 999,
+            borderRadius: 8,
             backgroundColor: tokens.dark.secondary,
-            borderWidth: 3,
+            borderWidth: 2,
             borderColor: tokens.dark.border,
           }),
         ])
       }
       await fireEvent(screen.getByTestId('topbar-interval'), 'focus')
-      expect(look('topbar-interval')).toMatchObject({ borderColor: tokens.dark.primary })
+      expect(look('topbar-interval')).toMatchObject({ borderColor: tokens.dark.ring })
       expect(hint()).toBe(HINT_COPY.topBar)
       expect(HINT_COPY.topBar).toBe('OK: change · Left/Right: move · Down: chart')
     })
@@ -3360,9 +3360,9 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
       chartSync = fakeChartSync({ epoch: 1, status: { kind: 'changed' } })
       await readyOnFour('p0')
       expect(look('chart-sync-now')).toMatchObject({
-        borderRadius: 999,
+        borderRadius: 8,
         backgroundColor: tokens.dark.secondary,
-        borderWidth: 3,
+        borderWidth: 2,
         borderColor: tokens.dark.border,
       })
       expect(text('chart-sync-now')).toBe('Sync now')
@@ -3373,7 +3373,7 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
         .children.map((c) => (c as { props: { testID?: string } }).props.testID)
       expect(parts).toEqual(['chart-top-bar', 'chart-area', 'chart-toolbar', 'chart-hint'])
       await arrive('chart-sync-now')
-      expect(look('chart-sync-now')).toMatchObject({ borderColor: tokens.dark.primary })
+      expect(look('chart-sync-now')).toMatchObject({ borderColor: tokens.dark.ring })
       expect(hint()).toBe(HINT_COPY.syncNow)
     })
 

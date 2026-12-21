@@ -1,7 +1,7 @@
 // The chart's top bar in the v3 look (TV design 5.3): the bar's own layout, and the pills it holds
 // in both themes. Pinned to the Paper file "OpenAlgo TV v3" (component TvTopBar, CaE4; its
 // TvButton pills): the pill ground is the raised fill, the edge the line colour, the words the text
-// colour, and the focus ring the ink (light #0f0f0f, dark #f3f3f3). Literal values are pinned below.
+// colour, and the focus ring the accent (light #c003a0, dark #f94ad3). Literal values are pinned below.
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { PREFS_DEFAULTS, usePrefs } from '~/core/config/prefs'
@@ -20,14 +20,14 @@ const LOOKS = {
     secondary: '#f6f6f6', // raised
     border: '#e3e3e3', // line
     secondaryForeground: '#0f0f0f', // text
-    focusRing: '#0f0f0f', // ink
+    focusRing: '#c003a0', // accent
     disabledOpacity: 0.5,
   },
   dark: {
     secondary: '#131313', // raised
     border: '#1e1e1e', // line
     secondaryForeground: '#f3f3f3', // text
-    focusRing: '#f3f3f3', // ink
+    focusRing: '#f94ad3', // accent
     disabledOpacity: 0.5,
   },
 } as const
@@ -69,7 +69,7 @@ describe.each(['light', 'dark'] as const)('%s look', (scheme) => {
     expect(tokens.roles[scheme].raised).toBe(lit.secondary)
     expect(tokens.roles[scheme].line).toBe(lit.border)
     expect(tokens.roles[scheme].text).toBe(lit.secondaryForeground)
-    expect(tokens.roles[scheme].ink).toBe(lit.focusRing)
+    expect(tokens.roles[scheme].accent).toBe(lit.focusRing)
   })
 
   test('the bar: 44 dp high, a row of 8 dp gaps, centred, no ground of its own', async () => {
@@ -89,9 +89,9 @@ describe.each(['light', 'dark'] as const)('%s look', (scheme) => {
     await show()
     const layout = flat(screen.getByTestId('top-layout'))
     expect(layout).toMatchObject({
-      borderRadius: 999,
+      borderRadius: 8,
       backgroundColor: lit.secondary,
-      borderWidth: 3,
+      borderWidth: 2,
       borderColor: lit.border,
     })
     expect(layout.opacity).toBeUndefined()
@@ -107,12 +107,12 @@ describe.each(['light', 'dark'] as const)('%s look', (scheme) => {
     expect(flat(screen.getByTestId('top-layout')).opacity).toBeUndefined()
   })
 
-  test('focused: the ring in the ink colour, 3 dp, and the preferred flag for the focus target', async () => {
+  test('focused: the ring in the accent colour, 2 dp, and the preferred flag for the focus target', async () => {
     await show({ focus: { item: 'layout', n: 1 } })
     expect(screen.getByTestId('top-layout').props.hasTVPreferredFocus).toBe(true)
     await fireEvent(screen.getByTestId('top-layout'), 'focus')
     expect(flat(screen.getByTestId('top-layout'))).toMatchObject({
-      borderWidth: 3,
+      borderWidth: 2,
       borderColor: lit.focusRing,
     })
   })

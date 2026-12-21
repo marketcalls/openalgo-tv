@@ -42,14 +42,15 @@ describe.each(['dark', 'light'] as const)('%s', (scheme) => {
     await show()
     const pill = flat(screen.getByTestId('b'))
     expect(pill).toMatchObject({
-      borderRadius: 999,
+      borderRadius: 8,
       backgroundColor: c.secondary,
-      borderWidth: 3,
+      borderWidth: 2,
       borderColor: c.border,
     })
     expect(pill.transform).toEqual([{ scale: 1 }])
     const text = flat(screen.getByText('Zoom in'))
     expect(text.color).toBe(c.secondaryForeground)
+    expect(text.fontWeight).toBe('500')
     // the words on the fill read from 3 m (WCAG AA for body text is 4.5)
     expect(contrast(text.color as string, c.secondary)).toBeGreaterThan(7)
   })
@@ -60,14 +61,16 @@ describe.each(['dark', 'light'] as const)('%s', (scheme) => {
     await fireEvent(screen.getByTestId('b'), 'focus')
     const pill = flat(screen.getByTestId('b'))
     expect(pill).toMatchObject({
-      borderRadius: 999,
+      borderRadius: 8,
       backgroundColor: c.secondary,
-      borderWidth: 3,
-      borderColor: c.primary,
+      borderWidth: 2,
+      borderColor: c.ring,
     })
+    expect(flat(screen.getByText('Zoom in')).fontWeight).toBe('600')
     expect(timing.mock.calls.map(([, o]) => [o.toValue, o.duration])).toEqual([[1.05, 150]])
     await fireEvent(screen.getByTestId('b'), 'blur')
     expect(flat(screen.getByTestId('b')).borderColor).toBe(c.border)
+    expect(flat(screen.getByText('Zoom in')).fontWeight).toBe('500')
   })
 })
 
@@ -149,14 +152,14 @@ test('dense: a 36 dp pill with 16 sp words and 8 dp at the sides, the same fill,
   expect(flat(screen.getByTestId('b'))).toMatchObject({
     height: 36,
     paddingHorizontal: 8,
-    borderRadius: 999,
-    borderWidth: 3,
+    borderRadius: 8,
+    borderWidth: 2,
     backgroundColor: c.secondary,
     borderColor: c.border,
   })
   expect(flat(screen.getByText('Banks')).fontSize).toBe(16)
   await fireEvent(screen.getByTestId('b'), 'focus')
-  expect(flat(screen.getByTestId('b')).borderColor).toBe(c.primary)
+  expect(flat(screen.getByTestId('b')).borderColor).toBe(c.ring)
 })
 
 test('selected (the list shown): bold words and a stronger edge at rest, and the focus ring over it when focused', async () => {
@@ -165,16 +168,16 @@ test('selected (the list shown): bold words and a stronger edge at rest, and the
   expect(flat(screen.getByTestId('b')).borderColor).toBe(c.ring)
   expect(flat(screen.getByText('Banks')).fontWeight).toBe('700')
   await fireEvent(screen.getByTestId('b'), 'focus')
-  expect(flat(screen.getByTestId('b')).borderColor).toBe(c.primary)
+  expect(flat(screen.getByTestId('b')).borderColor).toBe(c.ring)
   await render(<TvButton testID="n" label="Nifty 50" dense onPress={() => {}} />)
-  expect(flat(screen.getByText('Nifty 50')).fontWeight).toBeUndefined()
+  expect(flat(screen.getByText('Nifty 50')).fontWeight).toBe('500')
 })
 
 // v3 skin (OpenAlgo TV v3 Paper file, TvButton CaDZ): literal values for both looks. The rest
 // fill, words and edge come from v3-tokens (the Paper file's Live dark and Live light tokens).
 describe.each([
-  ['dark', { fill: '#131313', words: '#f3f3f3', edge: '#1e1e1e', focus: '#f3f3f3' }],
-  ['light', { fill: '#f6f6f6', words: '#0f0f0f', edge: '#e3e3e3', focus: '#0f0f0f' }],
+  ['dark', { fill: '#131313', words: '#f3f3f3', edge: '#1e1e1e', focus: '#f94ad3' }],
+  ['light', { fill: '#f6f6f6', words: '#0f0f0f', edge: '#e3e3e3', focus: '#c003a0' }],
 ] as const)('v3 literal values, %s', (scheme, want) => {
   beforeEach(() => usePrefs.setState({ ...PREFS_DEFAULTS, theme: scheme }))
 

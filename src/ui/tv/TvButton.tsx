@@ -59,6 +59,7 @@ export function TvButton({
 }) {
   const { c } = useTheme()
   const [pref] = useState(preferred && !disabled)
+  const [focused, setFocused] = useState(false)
   return (
     <Focusable
       ref={ref}
@@ -66,12 +67,20 @@ export function TvButton({
       preferred={pref}
       disabled={disabled}
       skip={disabled}
-      onFocus={onFocus}
-      onBlur={onBlur}
+      onFocus={() => {
+        setFocused(true)
+        onFocus?.()
+      }}
+      onBlur={() => {
+        setFocused(false)
+        onBlur?.()
+      }}
       onPress={onPress}
       nextFocusUp={nextFocusUp}
       nextFocusDown={nextFocusDown}
       restBorderColor={selected ? c.ring : c.border}
+      ringWidth={2}
+      ringColor={c.ring}
       style={[
         styles.pill,
         compact ? styles.compact : null,
@@ -84,7 +93,10 @@ export function TvButton({
       <Text
         numberOfLines={1}
         variant={compact || dense ? 'caption' : undefined}
-        style={[{ color: c.secondaryForeground }, selected ? styles.selected : null]}
+        style={[
+          { color: c.secondaryForeground, fontWeight: focused ? '600' : '500' },
+          selected ? styles.selected : null,
+        ]}
       >
         {label}
       </Text>
@@ -94,7 +106,7 @@ export function TvButton({
 
 const styles = StyleSheet.create({
   pill: {
-    borderRadius: 999,
+    borderRadius: 8,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     alignItems: 'center',

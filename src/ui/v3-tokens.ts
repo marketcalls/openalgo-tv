@@ -83,6 +83,8 @@ function paletteFor(p: typeof light | typeof dark) {
     secondaryForeground: p.text,
     muted: p.raised,
     mutedForeground: p.text3,
+    // The Paper text2 role: an action's words beside a key (the TV hint line), between text and text3.
+    textSecondary: p.text2,
     accent: p.accentSoft,
     accentForeground: p.accent,
     destructive: p.loss,
