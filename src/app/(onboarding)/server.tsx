@@ -3,16 +3,17 @@
 // After a sign-out the field holds the last server's address (sign-out keeps the profile, as the
 // phone's server step pre-fills `draft.existing?.restOrigin`); else it starts at `http://192.168.`.
 import { useEffect, useState } from 'react'
-import { StyleSheet } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { createProfileRepo } from '~/core/config/profile'
 import { useOnboarding } from '~/features/onboarding/context'
 import { COPY } from '~/features/onboarding/copy'
 import { useServerSubmit } from '~/features/onboarding/useServerSubmit'
 import { Text } from '~/ui/Text'
 import { useTheme } from '~/ui/theme'
-import { spacing } from '~/ui/tokens'
-import { Focusable } from '~/ui/tv/Focusable'
-import { Screen } from '~/ui/tv/Screen'
+import { spacing, type } from '~/ui/tokens'
+import { lineOf } from '~/ui/tv/box'
+import { TvButton } from '~/ui/tv/TvButton'
+import { TvFrame } from '~/ui/tv/TvFrame'
 import { TvTextField } from '~/ui/tv/TvTextField'
 
 const TITLE = 'Connect to OpenAlgo'
@@ -36,44 +37,57 @@ export default function ServerRoute() {
       live = false
     }
   }, [deps.kv])
-  if (input === null) return <Screen title={TITLE}>{null}</Screen>
+  if (input === null)
+    return (
+      <TvFrame title={TITLE} titleSize="heading" hint="" gap={48}>
+        {null}
+      </TvFrame>
+    )
   const go = () => {
     if (!busy) void submit(input)
   }
   return (
-    <Screen title={TITLE}>
-      <TvTextField
-        testID="server-url"
-        label="Server address"
-        value={input}
-        preferred
-        onChangeText={(next) => {
-          setInput(next)
-          setError(null)
-        }}
-        onSubmit={go}
-      />
-      <Text variant="caption" tone="muted" style={styles.line}>
-        {COPY.hint}
-      </Text>
-      {error ? (
-        <Text
-          testID="server-error"
-          accessibilityRole="alert"
-          style={[styles.line, { color: c.destructive }]}
-        >
-          {error}
-        </Text>
-      ) : null}
-      <Focusable testID="server-continue" onPress={go} style={styles.button}>
-        <Text style={styles.label}>{busy ? 'Checking…' : 'Continue'}</Text>
-      </Focusable>
-    </Screen>
+    // The pre-v3 heading-size title (review finding C: the board is drawn at about twice the screen)
+    <TvFrame title={TITLE} titleSize="heading" hint="" gap={48}>
+      <View testID="server-form" style={styles.form}>
+        <TvTextField
+          testID="server-url"
+          label="Server address"
+          value={input}
+          preferred
+          onChangeText={(next) => {
+            setInput(next)
+            setError(null)
+          }}
+          onSubmit={go}
+        />
+        <Text style={[styles.hint, { color: c.textSecondary }]}>{COPY.hint}</Text>
+        {error ? (
+          <Text
+            testID="server-error"
+            accessibilityRole="alert"
+            style={[styles.error, { color: c.destructive }]}
+          >
+            {error}
+          </Text>
+        ) : null}
+        <View testID="server-actions" style={styles.actions}>
+          <TvButton testID="server-continue" label={busy ? 'Checking…' : 'Continue'} onPress={go} />
+        </View>
+      </View>
+    </TvFrame>
   )
 }
 
+// The board's form: 16 between its parts, 32 above the action (Paper: Server form, Actions). The board
+// is drawn at about twice the 960 x 540 dp screen, so its 1120 wide form and 24 sp lines are not the
+// app's (review finding C on the v3 restyle: TvFrame clipped the field, its ring and a long error).
+// The form has no width of its own: it spans the 864 dp content box as the pre-v3 field did (v0.1.2),
+// and an error wraps inside it. The hint and the error keep their pre-v3 sizes, the caption and the
+// body, on lines of `ceil(1.2 x size)` (design 5.0).
 const styles = StyleSheet.create({
-  line: { marginTop: spacing.sm },
-  button: { alignSelf: 'flex-start', marginTop: spacing.lg },
-  label: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
+  form: { gap: spacing.md },
+  hint: { fontSize: type.caption, lineHeight: lineOf(type.caption) },
+  error: { fontSize: type.body, lineHeight: lineOf(type.body), fontWeight: '500' },
+  actions: { flexDirection: 'row', paddingTop: spacing.xl },
 })

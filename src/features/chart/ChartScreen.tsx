@@ -135,6 +135,7 @@ import { startFocusAsk } from '~/ui/tv/focusAsk'
 import { requestTVFocus } from '~/ui/tv/requestTVFocus'
 import { Screen } from '~/ui/tv/Screen'
 import { TvButton } from '~/ui/tv/TvButton'
+import { tokens } from '~/ui/v3-tokens'
 import { optionChainHref, settingsHref, watchlistHref } from './away'
 import { ChartToolbar, type OpenButton, type ToolItem, type ToolOpen } from './ChartToolbar'
 import { whenShown } from './changes'
@@ -255,6 +256,8 @@ export function ChartScreen(): JSX.Element {
   const router = useRouter()
   const sync = useChartSync()
   const { scheme, c } = useTheme()
+  // the v3 board's roles for this look: canvas ground, chart surface, overlay and line edges
+  const roles = tokens.roles[scheme]
   const page = useGridPage()
   const active = useScreenActive()
   /** The chart area's size in dp, which the page's cells are scaled to. */
@@ -794,7 +797,7 @@ export function ChartScreen(): JSX.Element {
   return (
     <View testID="chart-screen" style={styles.fill}>
       <GridControlsContext.Provider value={controls}>
-        <Screen>
+        <Screen background={roles.canvas}>
           <TopBar
             ready={ready}
             focus={topFocus}
@@ -809,7 +812,11 @@ export function ChartScreen(): JSX.Element {
             onSettings={() => openAway(settingsHref, 'settings')}
             down={shown ? ((above === null ? null : aboveViews[above]) ?? homeView) : null}
           />
-          <View testID="chart-area" style={styles.chart} onLayout={onArea}>
+          <View
+            testID="chart-area"
+            style={[styles.chart, { backgroundColor: roles.surface }]}
+            onLayout={onArea}
+          >
             {shown ? (
               <>
                 <DomHost
@@ -823,8 +830,8 @@ export function ChartScreen(): JSX.Element {
                   onGone={page.onGone}
                 />
                 {page.phase === 'loading' ? (
-                  <View style={[styles.cover, { backgroundColor: c.background }]}>
-                    <Text testID="chart-loading" tone="muted">
+                  <View style={[styles.cover, { backgroundColor: roles.surface }]}>
+                    <Text testID="chart-loading" tone="muted" style={{ color: c.textSecondary }}>
                       {CHART_COPY.loading}
                     </Text>
                   </View>
@@ -913,7 +920,7 @@ export function ChartScreen(): JSX.Element {
             variant="caption"
             tone="muted"
             numberOfLines={1}
-            style={styles.hint}
+            style={[styles.hint, { color: c.textSecondary }]}
           >
             {hint}
           </Text>
@@ -928,7 +935,8 @@ export function ChartScreen(): JSX.Element {
  * never focusable, so the remote is never sent to it.
  */
 function Refused({ line, n }: { line: string; n: number }) {
-  const { c } = useTheme()
+  const { scheme } = useTheme()
+  const roles = tokens.roles[scheme]
   useEffect(() => {
     const t = setTimeout(() => {
       const s = useGridStore.getState()
@@ -941,7 +949,7 @@ function Refused({ line, n }: { line: string; n: number }) {
       testID="chart-refused"
       accessibilityRole="alert"
       pointerEvents="none"
-      style={[styles.refused, { backgroundColor: c.card, borderColor: c.border }]}
+      style={[styles.refused, { backgroundColor: roles.overlay, borderColor: roles.line }]}
     >
       <Text variant="caption" numberOfLines={1}>
         {line}

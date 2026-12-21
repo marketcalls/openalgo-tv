@@ -1,9 +1,10 @@
-// The chart's palette: the library's dark or light theme on the app's own surfaces, with BUY green
-// and SELL red everywhere (candles, wicks, the last-price tag, the trade layer), as on every other
-// screen of the app. OpenAlgo TV's cells have no Theme control of their own (no top bar), so the
-// phone's keepAppPalette is not here: the grid takes this palette and nothing else sets one.
+// The chart's palette: the library's dark or light theme on the app's own surfaces, with BUY blue
+// and SELL orange everywhere (candles, wicks, the last-price tag, the trade layer), as on every
+// other screen of the app (the v3 palette). OpenAlgo TV's cells have no Theme control of their own
+// (no top bar), so the phone's keepAppPalette is not here: the grid takes this palette and nothing
+// else sets one.
 import { type ChartTheme, darkTheme, lightTheme } from 'openalgo-charts'
-import { tokens } from '~/ui/tokens'
+import { tokens } from '~/ui/v3-tokens'
 
 export function chartTheme(scheme: 'dark' | 'light'): ChartTheme {
   const surface = tokens[scheme]

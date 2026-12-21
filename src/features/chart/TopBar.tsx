@@ -15,9 +15,11 @@
 //   ever does (Milestone 3, task 9b, from the owner's TV: beside NATURALGAS 325 CE 23 Dec the chart
 //   type read "Can...", although Roboto's widths said the row fit, so the TV's words are wider). The
 //   pane menu's title names the contract whole. Until task 9b the symbol kept its width and the
-//   chart type gave it up (task 9b fix round 1, task 10, C5). Measured in Roboto, and with words a
-//   tenth wider, the longest options and any chart type the library has leave every other button
-//   whole on the screen (screen.test.tsx).
+//   chart type gave it up (task 9b fix round 1, task 10, C5). Measured in the faces the TV draws
+//   (Droid Sans Mono for the symbol and the interval, Roboto for the rest), and with words a tenth
+//   wider, the longest options and any chart type the library has leave every other button whole
+//   on the screen; a weekly NIFTY option fits whole in the monospace face, about 798 of the 808 dp
+//   (screen.test.tsx; review finding J).
 // - `focus` makes one button the preferred view again (a new `n`), so it takes the focus: the
 //   Layout menu or a pane menu panel closed, or the remote's Menu key asked for the top bar. The
 //   flag is decided as the button is made (TvButton, fix round 1): a value button dimmed while the
@@ -34,6 +36,9 @@
 //   line under the bar shows a button (the notice's Reload, Sync now), `down` is that button, so the
 //   remote reaches it (ChartScreen). With no overlay yet (the cover while the chart loads) Down is
 //   the focus engine's nearest, the cover.
+// - The v3 look (Paper "Chart / Live light|dark / Top bar", TvTopBar): the pills sit on the chart's
+//   canvas (the surface at rest, the raised fill when focused), and the symbol and the interval
+//   words are in the monospace role; Chart type, Indicators, Layout and Settings are sans.
 import { useMemo } from 'react'
 import { type HostInstance, StyleSheet, View } from 'react-native'
 import { spacing } from '~/ui/tokens'
@@ -122,7 +127,9 @@ export function TopBar({
         ref={refs.symbol}
         preferred={preferred('symbol')}
         nextFocusDown={downTag}
+        ground="canvas"
         testID="topbar-symbol"
+        mono
         label={pane === null ? TOP_COPY.symbol : symbolLabel(pane.symbol)}
         disabled={off}
         shrink
@@ -137,7 +144,9 @@ export function TopBar({
         ref={refs.interval}
         preferred={preferred('interval')}
         nextFocusDown={downTag}
+        ground="canvas"
         testID="topbar-interval"
+        mono
         label={pane === null ? TOP_COPY.interval : pane.interval}
         disabled={off}
         onFocus={() => onFocus?.('interval')}
@@ -149,6 +158,7 @@ export function TopBar({
         ref={refs.chartType}
         preferred={preferred('chartType')}
         nextFocusDown={downTag}
+        ground="canvas"
         testID="topbar-charttype"
         label={chartType ?? TOP_COPY.chartType}
         disabled={off}
@@ -161,6 +171,7 @@ export function TopBar({
         ref={refs.indicators}
         preferred={preferred('indicators')}
         nextFocusDown={downTag}
+        ground="canvas"
         testID="topbar-indicators"
         label={TOP_COPY.indicators}
         disabled={off}
@@ -174,6 +185,7 @@ export function TopBar({
         ref={refs.layout}
         preferred={preferred('layout')}
         nextFocusDown={downTag}
+        ground="canvas"
         testID="top-layout"
         label={CHART_COPY.layout}
         onFocus={() => onFocus?.('layout')}
@@ -185,6 +197,7 @@ export function TopBar({
         ref={refs.settings}
         preferred={preferred('settings')}
         nextFocusDown={downTag}
+        ground="canvas"
         testID="top-settings"
         label={CHART_COPY.settings}
         onFocus={() => onFocus?.('settings')}

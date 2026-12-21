@@ -111,6 +111,7 @@ module.exports = {
           `${SRC}dom/web/`,
           `${SRC}dom/bridge/protocol\\.ts$`,
           `${SRC}ui/tokens\\.ts$`,
+          `${SRC}ui/v3-tokens\\.ts$`,
           // a package's own src/ folder is not ours
           '(?:^|/)node_modules/',
         ],
@@ -140,9 +141,9 @@ module.exports = {
       name: 'ui-tokens-no-runtime-imports',
       severity: 'error',
       comment:
-        'The grid page loads the theme tokens too, so tokens.ts imports nothing at run time (an ' +
-        'import type stays allowed).',
-      from: { path: `${SRC}ui/tokens\\.ts$` },
+        'The grid page loads the theme tokens too, so tokens.ts and v3-tokens.ts import nothing at ' +
+        'run time (an import type stays allowed).',
+      from: { path: `${SRC}ui/(tokens|v3-tokens)\\.ts$` },
       to: { dependencyTypesNot: ['type-only'] },
     },
     {

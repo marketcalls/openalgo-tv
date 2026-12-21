@@ -122,6 +122,7 @@ export const ListTabs = memo(function ListTabs({
             testID="wl-tab-loading"
             label={WATCHLIST_COPY.loading}
             dense
+            ground="canvas"
             preferred
             onFocus={onLoadingFocus}
             onPress={() => {}}
@@ -144,6 +145,7 @@ export const ListTabs = memo(function ListTabs({
                   testID={`wl-tab-${l.id}`}
                   label={l.name}
                   dense
+                  ground="canvas"
                   selected={l.id === shownId}
                   preferred={asked && ask.open}
                   onFocus={() => {
@@ -163,6 +165,7 @@ export const ListTabs = memo(function ListTabs({
             testID="wl-retry"
             label={WATCHLIST_COPY.retry}
             dense
+            ground="canvas"
             onFocus={onRetryFocus}
             onPress={onRetry}
           />

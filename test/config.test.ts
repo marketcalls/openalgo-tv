@@ -7,9 +7,9 @@ describe('app.config', () => {
   it('is the TV app', () => {
     expect(config.android?.package).toBe('in.openalgo.tv')
     expect(config.name).toBe('OpenAlgo TV')
-    // 0.1.2 installs over 0.1.1 (version code 2), from GitHub or Google Play: design section 12
-    expect(config.version).toBe('0.1.2')
-    expect(config.android?.versionCode).toBe(3)
+    // 0.2.0 installs over 0.1.2 (version code 3), from GitHub or Google Play: design section 12
+    expect(config.version).toBe('0.2.0')
+    expect(config.android?.versionCode).toBe(4)
     expect(config.scheme).toBe('openalgo-tv')
     expect(config.android?.allowBackup).toBe(false)
   })

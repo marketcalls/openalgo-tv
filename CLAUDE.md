@@ -14,7 +14,8 @@ openalgo-mobile's engineering practices, adapted for the TV.
   no screen traps focus. Lay out for 960x540 dp inside the TV safe area (48 dp sides, 27 dp top and bottom).
 - **OpenAlgo Desktop** (1.0.x) has no device sign-in yet: detect it by the discovery `product` field or a 1.x version,
   and show the "not yet" screen.
-- **BUY is green, SELL is red** wherever a direction is shown (as on the OpenAlgo web and the phone).
+- **BUY is blue and SELL is orange** wherever a direction is shown (the v3 palette, owner decision 21 Dec 2026).
+  **PROFIT is green and LOSS is red.**
 
 ## Security rules (never break these)
 

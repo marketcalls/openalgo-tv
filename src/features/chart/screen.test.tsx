@@ -18,6 +18,7 @@ import { projectGrid } from '~/core/chartsync/projectGrid'
 import { ChartSetupSchema } from '~/core/chartsync/schemas'
 import { createChartSyncStore, freshRecord } from '~/core/chartsync/store'
 import { testFiles } from '~/core/chartsync/testFiles'
+import { PREFS_DEFAULTS, usePrefs } from '~/core/config/prefs'
 import type { ServerProfile } from '~/core/config/profile'
 import { profileStorage } from '~/core/config/storage'
 import type { XhrLike } from '~/core/http/conditional'
@@ -44,9 +45,10 @@ import {
 } from '~/dom/bridge/protocol'
 import { DEFAULT_CALENDARS, DEFAULT_TIMINGS, IST_OFFSET_MS } from '~/market/chart/calendar'
 import { FALLBACK_INTERVALS } from '~/market/chart/intervals'
-import { buildTheme } from '~/ui/theme'
-import { focus as focusRing, type as size, tokens } from '~/ui/tokens'
+import { ThemeProvider } from '~/ui/theme'
+import { focus as focusRing, type as size } from '~/ui/tokens'
 import { FOCUS_ASK_BOUND_MS, FOCUS_ASK_EVERY_MS } from '~/ui/tv/focusAsk'
+import { tokens } from '~/ui/v3-tokens'
 import fixture from '../../../test/fixtures/chartSync/state-reply.json'
 import grid8 from '../../../test/fixtures/chartSync/state-reply-grid8.json'
 import { expectLog, keepExpectedLogs } from '../../../test/helpers/consoleLogs'
@@ -61,7 +63,7 @@ import type { Route, ScriptedReply } from '../../../test/helpers/fakeFetch'
 import { AUTH_OK } from '../../../test/helpers/fakeSocket'
 import { memoryKV } from '../../../test/helpers/memoryKV'
 import { DEVICE_NAME, endpointsFor, ORIGIN, seedSignedIn } from '../../../test/helpers/signedIn'
-import { flexRow, textWidth } from '../../../test/helpers/textWidth'
+import { flexRow, monoWidth, textWidth } from '../../../test/helpers/textWidth'
 import { optionChainHref, watchlistHref } from './away'
 import { ChartScreen, MENU_CLOSE_WAIT_MS, SEARCH_OPEN_GUARD_MS } from './ChartScreen'
 import {
@@ -285,11 +287,13 @@ async function setup(routes: Record<string, Route> = {}, o: { wsUrl?: string } =
 const tree = (sync: ChartSync | null = chartSync) => {
   if (!services) throw new Error('setup first')
   return (
-    <ServicesProvider value={services}>
-      <ChartSyncContext.Provider value={sync}>
-        <ChartScreen />
-      </ChartSyncContext.Provider>
-    </ServicesProvider>
+    <ThemeProvider>
+      <ServicesProvider value={services}>
+        <ChartSyncContext.Provider value={sync}>
+          <ChartScreen />
+        </ChartSyncContext.Provider>
+      </ServicesProvider>
+    </ThemeProvider>
   )
 }
 
@@ -565,7 +569,7 @@ describe('the top bar', () => {
     await fireEvent(overlay, 'focus')
     const style = Object.assign({}, ...[screen.getByTestId('pane-overlay').props.style].flat(9))
     expect(style.transform).toEqual([{ scale: 1 }])
-    expect(style.borderColor).toBe(tokens.dark.primary)
+    expect(style.borderColor).toBe(tokens.roles.dark.accent)
     await press('top-settings')
     expect(mockRouter.push).toHaveBeenCalledWith('/settings')
     // without chart sync there is no sync line
@@ -667,7 +671,7 @@ describe('a page that does not load', () => {
     expect(timedOut).toHaveLength(1)
     const look = Object.assign({}, ...[screen.getByTestId('chart-reload').props.style].flat(9))
     expect(look).toMatchObject({
-      borderRadius: 999,
+      borderRadius: 8,
       backgroundColor: tokens.dark.secondary,
       borderWidth: 3,
       borderColor: tokens.dark.border,
@@ -1234,7 +1238,7 @@ describe('a pane in trouble (task 7b)', () => {
     const look = (id: string) =>
       Object.assign({}, ...[screen.getByTestId(id).props.style].flat(9)) as Record<string, unknown>
     const PILL = {
-      borderRadius: 999,
+      borderRadius: 8,
       backgroundColor: tokens.dark.secondary,
       borderWidth: 3,
       borderColor: tokens.dark.border,
@@ -1246,7 +1250,7 @@ describe('a pane in trouble (task 7b)', () => {
     expect(look('pane-notice-reload')).toMatchObject(PILL)
     expect(screen.getByTestId('pane-notice-reload').props.hasTVPreferredFocus).toBe(true)
     await fireEvent(screen.getByTestId('pane-notice-reload'), 'focus')
-    expect(look('pane-notice-reload')).toMatchObject({ borderColor: tokens.dark.primary })
+    expect(look('pane-notice-reload')).toMatchObject({ borderColor: tokens.dark.ring })
     expect(text('pane-notice-reload')).toBe('Reload')
     await press('pane-notice-reload')
     expect(pushes(GRID_TOPICS.redraw)).toEqual([{ pane: 'p0' }])
@@ -1256,6 +1260,66 @@ describe('a pane in trouble (task 7b)', () => {
     await event({ name: 'pane', pane: ERROR })
     expect(screen.getByTestId('pane-notice-reload').props.hasTVPreferredFocus).not.toBe(true)
     expect(look('pane-notice-reload')).toMatchObject(PILL)
+  })
+
+  // The v3 board "Chart / Live dark|light / Pane notice" (the TvStrip with notice-stale): the
+  // overlay ground, the line edge, the warning mark on the left and the sentence in the text colour.
+  // Literal values, pinned from the Paper file's computed styles.
+  describe.each([
+    ['dark', { ground: '#171717', edge: '#1e1e1e', mark: '#f9c635', text: '#f3f3f3' }],
+    ['light', { ground: '#ffffff', edge: '#e3e3e3', mark: '#976200', text: '#0f0f0f' }],
+  ] as const)('the %s notice is the v3 pane notice strip (board Pane notice)', (scheme, board) => {
+    beforeEach(() => usePrefs.setState({ ...PREFS_DEFAULTS, theme: scheme }))
+    afterEach(() => usePrefs.setState(PREFS_DEFAULTS))
+    test('ground, edge, mark and sentence colour match the board', async () => {
+      const look = (id: string) =>
+        Object.assign({}, ...[screen.getByTestId(id).props.style].flat(9)) as Record<
+          string,
+          unknown
+        >
+      await setup()
+      await open()
+      await load()
+      await ready({ ...READY, panes: [ERROR] })
+      expect(look('pane-notice')).toMatchObject({
+        backgroundColor: board.ground,
+        borderColor: board.edge,
+        borderBottomWidth: 1,
+      })
+      expect(look('pane-notice-mark')).toMatchObject({
+        width: 4,
+        backgroundColor: board.mark,
+      })
+      expect(look('pane-notice-text').color).toBe(board.text)
+      expect(look('pane-notice-text').color).toBe(tokens[scheme].foreground)
+      expect(look('pane-notice').height).toBe(PANE_NOTICE_HEIGHT)
+    })
+  })
+
+  // The v3 board "Chart / Live dark|light" (the Screen canvas, the chart surface and the hint line
+  // in text2, the Refused line's overlay and edge). Literal values, pinned from the Paper file's
+  // computed styles; the sizes stay the app's own.
+  describe.each([
+    ['dark', { canvas: '#040404', surface: '#0a0a0a', hint: '#ababab' }],
+    ['light', { canvas: '#f5f5f5', surface: '#ffffff', hint: '#525252' }],
+  ] as const)('the %s chart is on the v3 board ground (board Chart / Live %s)', (scheme, board) => {
+    beforeEach(() => usePrefs.setState({ ...PREFS_DEFAULTS, theme: scheme }))
+    afterEach(() => usePrefs.setState(PREFS_DEFAULTS))
+    test('the screen canvas, the chart surface and the hint text match the board', async () => {
+      const look = (id: string) =>
+        Object.assign({}, ...[screen.getByTestId(id).props.style].flat(9)) as Record<
+          string,
+          unknown
+        >
+      await setup()
+      await open()
+      await load()
+      await ready(READY)
+      expect(look('screen').backgroundColor).toBe(board.canvas)
+      expect(look('chart-area').backgroundColor).toBe(board.surface)
+      expect(look('chart-hint').color).toBe(board.hint)
+      expect(look('chart-hint').color).toBe(tokens[scheme].textSecondary)
+    })
   })
 
   test('a notice that goes while the focus is elsewhere leaves the focus where it is', async () => {
@@ -2029,7 +2093,7 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
       {},
       ...[screen.getByTestId('chart-tool-zoom-in').props.style].flat(9),
     ) as Record<string, unknown>
-    expect(style).toMatchObject({ borderWidth: 3, borderColor: tokens.dark.primary })
+    expect(style).toMatchObject({ borderWidth: 3, borderColor: tokens.dark.ring })
     expect(hint()).toBe(HINT_COPY.toolbar)
     // Left and Right move along the row: every hint in it says so (Milestone 3, task 5)
     expect(HINT_COPY.toolbar).toBe('OK: apply · Left/Right: move · Up: back to the chart')
@@ -2226,12 +2290,25 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
     await readyOnFour('p0')
     const look = (id: string) =>
       Object.assign({}, ...[screen.getByTestId(id).props.style].flat(9)) as Record<string, unknown>
-    for (const id of [...ROW, 'top-layout', 'top-settings']) {
+    // the bottom row sits on the chart's canvas: the v3 surface at rest (Paper Chart / Bottom row)
+    for (const id of ROW) {
       expect([id, look(id)]).toEqual([
         id,
         expect.objectContaining({
-          borderRadius: 999,
-          backgroundColor: tokens.dark.secondary,
+          borderRadius: 8,
+          backgroundColor: tokens.roles.dark.surface,
+          borderWidth: 3,
+          borderColor: tokens.dark.border,
+        }),
+      ])
+    }
+    // the top bar's pills sit on the chart's canvas: the v3 surface at rest (Paper TvTopBar)
+    for (const id of ['top-layout', 'top-settings']) {
+      expect([id, look(id)]).toEqual([
+        id,
+        expect.objectContaining({
+          borderRadius: 8,
+          backgroundColor: tokens.roles.dark.surface,
           borderWidth: 3,
           borderColor: tokens.dark.border,
         }),
@@ -2240,9 +2317,9 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
     for (const id of ['tool-watchlist', 'chart-tool-grid', 'top-settings']) {
       await fireEvent(screen.getByTestId(id), 'focus')
       expect(look(id)).toMatchObject({
-        borderRadius: 999,
+        borderRadius: 8,
         backgroundColor: tokens.dark.secondary,
-        borderColor: tokens.dark.primary,
+        borderColor: tokens.dark.ring,
       })
       await fireEvent(screen.getByTestId(id), 'blur')
     }
@@ -2529,15 +2606,15 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
         expect([id, look(id)]).toEqual([
           id,
           expect.objectContaining({
-            borderRadius: 999,
-            backgroundColor: tokens.dark.secondary,
+            borderRadius: 8,
+            backgroundColor: tokens.roles.dark.surface,
             borderWidth: 3,
             borderColor: tokens.dark.border,
           }),
         ])
       }
       await fireEvent(screen.getByTestId('topbar-interval'), 'focus')
-      expect(look('topbar-interval')).toMatchObject({ borderColor: tokens.dark.primary })
+      expect(look('topbar-interval')).toMatchObject({ borderColor: tokens.dark.ring })
       expect(hint()).toBe(HINT_COPY.topBar)
       expect(HINT_COPY.topBar).toBe('OK: change · Left/Right: move · Down: chart')
     })
@@ -3059,13 +3136,13 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
       await focusPane('p1')
       expect(look('pane-overlay-p1')).toMatchObject({
         borderWidth: 3,
-        borderColor: tokens.dark.primary,
+        borderColor: tokens.roles.dark.accent,
       })
       await press('pane-overlay-p1')
       await fireEvent(screen.getByTestId('pane-entered-p1'), 'focus')
       const entered = look('pane-entered-p1')
       expect(entered.borderWidth as number).toBeGreaterThanOrEqual(6)
-      expect(entered.borderColor).toBe(buildTheme('dark').entered)
+      expect(entered.borderColor).toBe(tokens.roles.dark.accent)
       expect(entered.borderColor).not.toBe(tokens.dark.primary)
       expect(entered.transform).toEqual([{ scale: 1 }])
     })
@@ -3234,18 +3311,54 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
       { id: 'hlc-area', name: 'HLC area' },
       { id: 'baseline', name: 'Baseline' },
     ]
+    /** The style a pill's words are drawn with: the host Text under it that holds them. */
+    function wordsLook(id: string): Record<string, unknown> {
+      type Host = { type: unknown; children: (Host | string)[]; props: { style?: unknown } }
+      const find = (n: Host): Host | null => {
+        const kids = n.children ?? []
+        if (
+          typeof n.type === 'string' &&
+          kids.length > 0 &&
+          kids.every((k) => typeof k === 'string')
+        )
+          return n
+        for (const k of kids) {
+          const found = typeof k === 'string' ? null : find(k)
+          if (found !== null) return found
+        }
+        return null
+      }
+      const words = find(screen.getByTestId(id) as unknown as Host)
+      return Object.assign({}, ...[words?.props.style].flat(9)) as Record<string, unknown>
+    }
     /**
-     * The top bar as the TV lays it out (jest lays nothing out; test/helpers/textWidth measures in
-     * Roboto at body size): each button is its words plus its padding and ring, gives up width as
-     * its style says and never goes below its padding and ring; the row is the 960 dp screen inside
-     * the safe area, less the gaps and the spacer at its least.
+     * What a pill's words measure in the face they are drawn in (review finding J): the monospace
+     * role is Android's `monospace`, Droid Sans Mono (0.6 em a glyph, test/helpers/textWidth
+     * monoWidth), any other the default sans, Roboto (textWidth). The type is never shrunk to fit:
+     * every pill's words are at the body size.
+     */
+    function wordsWidth(id: string): number {
+      const w = wordsLook(id)
+      expect([id, w.fontSize]).toEqual([id, size.body])
+      const tracking = Number(w.letterSpacing ?? 0)
+      if (w.fontFamily === 'monospace') return monoWidth(text(id), size.body, tracking)
+      // a face or a tracking the tables do not know is not measured as Roboto
+      expect([id, w.fontFamily, tracking]).toEqual([id, undefined, 0])
+      return textWidth(text(id), size.body)
+    }
+    /**
+     * The top bar as the TV lays it out (jest lays nothing out; test/helpers/textWidth measures each
+     * pill's words in its face at body size, wordsWidth): each button is its words plus its padding
+     * and ring, gives up width as its style says and never goes below its padding and ring; the row
+     * is the 960 dp screen inside the safe area, less the gaps and the spacer at its least.
      */
     function topBarLaidOut(wider = 1) {
-      const boxes = BAR.map((id) => {
+      const words = BAR.map(wordsWidth)
+      const boxes = BAR.map((id, i) => {
         const s = look(id)
         const edge = 2 * Number(s.paddingHorizontal) + 2 * Number(s.borderWidth)
         return {
-          basis: wider * textWidth(text(id), size.body) + edge,
+          basis: wider * (words[i] ?? 0) + edge,
           shrink: Number(s.flexShrink ?? 0),
           min: Math.max(Number(s.minWidth ?? 0), edge),
         }
@@ -3263,7 +3376,7 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
         spacerMin
       const widths = flexRow(boxes, room)
       const whole = BAR.filter((_, i) => (widths[i] ?? 0) >= (boxes[i]?.basis ?? 0) - 0.01)
-      return { whole, used: widths.reduce((sum, w) => sum + w, 0), room }
+      return { whole, used: widths.reduce((sum, w) => sum + w, 0), room, words }
     }
 
     // Task 9b, from the owner's TV (08ffe70): beside NATURALGAS 325 CE 23 Dec the chart type read
@@ -3293,7 +3406,7 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
       expect(words.props.ellipsizeMode ?? 'tail').toBe('tail')
     })
 
-    test('measured in Roboto on the 960 dp screen, with the longest options the app can show beside every chart type the library has, every pill but the symbol stays whole and the row fits (C1; task 10, C5; task 9b)', async () => {
+    test('measured in the faces the TV draws (Droid Sans Mono for the symbol and the interval, Roboto for the rest) on the 960 dp screen, with the longest options the app can show beside every chart type the library has, every pill but the symbol stays whole and the row fits (C1; task 10, C5; task 9b; review finding J)', async () => {
       await readyOnFour('p0', { catalog: { chartTypes: LIBRARY_CHART_TYPES, studies: [] } })
       const LONG = [
         ['MIDCPNIFTY30DEC2613250PE', 'NFO', 'MIDCPNIFTY 13250 PE 30 Dec'],
@@ -3328,7 +3441,7 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
             ]),
           ])
           expect([symbol, t.id, used <= room + 0.01]).toEqual([symbol, t.id, true])
-          // and words wider than Roboto's by a tenth (the TV's) still cut only the symbol
+          // and words wider than the tables' by a tenth (the TV's) still cut only the symbol
           const wide = topBarLaidOut(1.1)
           expect([symbol, t.id, wide.whole]).toEqual([
             symbol,
@@ -3344,13 +3457,22 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
           expect([symbol, t.id, wide.used <= wide.room + 0.01]).toEqual([symbol, t.id, true])
         }
       }
-      // a weekly NIFTY option at Candles and 15m: every word whole, nothing gives up width
+      // a weekly NIFTY option at Candles and 15m: every word whole, nothing gives up width, in the
+      // monospace face too (about 798 of the 808 dp)
       await event({
         name: 'pane',
         pane: { ...four(0), symbol: 'NIFTY02DEC2626000CE', exchange: 'NFO', interval: '15m' },
       })
       const weekly = topBarLaidOut()
+      // the symbol and the interval are drawn in the monospace face and measured in it (review
+      // finding J): Droid Sans Mono, 0.6 em a glyph, not Roboto's widths
+      expect(text('topbar-symbol')).toBe('NIFTY 26000 CE 2 Dec')
+      expect(weekly.words.slice(0, 2)).toEqual([
+        monoWidth('NIFTY 26000 CE 2 Dec', size.body),
+        monoWidth('15m', size.body),
+      ])
       expect(weekly.whole).toEqual(BAR)
+      expect(weekly.used).toBeLessThanOrEqual(weekly.room)
       // the room the six buttons share: 960 dp less the safe area, six gaps and the spacer
       expect(weekly.room).toBe(960 - 2 * 48 - 6 * 8 - 8)
     })
@@ -3359,7 +3481,7 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
       chartSync = fakeChartSync({ epoch: 1, status: { kind: 'changed' } })
       await readyOnFour('p0')
       expect(look('chart-sync-now')).toMatchObject({
-        borderRadius: 999,
+        borderRadius: 8,
         backgroundColor: tokens.dark.secondary,
         borderWidth: 3,
         borderColor: tokens.dark.border,
@@ -3372,7 +3494,7 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
         .children.map((c) => (c as { props: { testID?: string } }).props.testID)
       expect(parts).toEqual(['chart-top-bar', 'chart-area', 'chart-toolbar', 'chart-hint'])
       await arrive('chart-sync-now')
-      expect(look('chart-sync-now')).toMatchObject({ borderColor: tokens.dark.primary })
+      expect(look('chart-sync-now')).toMatchObject({ borderColor: tokens.dark.ring })
       expect(hint()).toBe(HINT_COPY.syncNow)
     })
 
@@ -3386,6 +3508,10 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
       expect(logged).toHaveLength(1)
       expect(text('chart-refused')).toBe('Could not change the interval')
       expect(look('chart-refused')).toMatchObject({ position: 'absolute' })
+      expect(look('chart-refused')).toMatchObject({
+        backgroundColor: tokens.roles.dark.overlay,
+        borderColor: tokens.roles.dark.line,
+      })
       expect(screen.getByTestId('chart-refused').props.focusable).not.toBe(true)
       await pass(3_800)
       expect(screen.getByTestId('chart-refused')).toBeTruthy()

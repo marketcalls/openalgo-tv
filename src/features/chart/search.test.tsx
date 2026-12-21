@@ -7,9 +7,10 @@
 // header, never a key in its body. Milestone 3, task 5: with nothing typed, the search offers the
 // shown web watchlist's symbols (the screens' fake lists, driven by hand; loading unless a case
 // gives lists).
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react-native'
-import { BackHandler, TVEventHandler } from 'react-native'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react-native'
+import { BackHandler, StyleSheet, TVEventHandler } from 'react-native'
 import SearchRoute from '~/app/(app)/search'
+import { PREFS_DEFAULTS, usePrefs } from '~/core/config/prefs'
 import { ApiError, userMessage } from '~/core/http/errors'
 import { useConnection } from '~/core/services/connection'
 import {
@@ -24,14 +25,16 @@ import {
   type WatchlistsView,
   type WebList,
 } from '~/core/watchlists/contract'
+import { ThemeProvider } from '~/ui/theme'
 import { type as textSize } from '~/ui/tokens'
 import { CONTENT } from '~/ui/tv/box'
+import { tokens } from '~/ui/v3-tokens'
 import type { Route, ScriptedRequest } from '../../../test/helpers/fakeFetch'
 import { fakeKeyboard } from '../../../test/helpers/fakeKeyboard'
 import { type FakeWatchlists, fakeWatchlists } from '../../../test/helpers/fakeWatchlists'
 import { seedSignedIn } from '../../../test/helpers/signedIn'
 import { textWidthAtMost } from '../../../test/helpers/textWidth'
-import { SEARCH_COPY, SEARCH_HINT } from './copy'
+import { SEARCH_COPY, SEARCH_HINT, searchRow } from './copy'
 import { EMPTY_GRID, useGridStore } from './gridStore'
 import { paneParam, SEARCH_DEBOUNCE_MS, SEARCH_MAX_ROWS, searchHref } from './SearchScreen'
 
@@ -88,11 +91,13 @@ async function open(
   await started
   mockParams.current = { pane: 'p1', ...o.params }
   await render(
-    <ServicesProvider value={svc}>
-      <WatchlistsContext.Provider value={o.watchlists ?? fakeWatchlists()}>
-        <SearchRoute />
-      </WatchlistsContext.Provider>
-    </ServicesProvider>,
+    <ThemeProvider>
+      <ServicesProvider value={svc}>
+        <WatchlistsContext.Provider value={o.watchlists ?? fakeWatchlists()}>
+          <SearchRoute />
+        </WatchlistsContext.Provider>
+      </ServicesProvider>
+    </ThemeProvider>,
   )
   await pass(10)
 }
@@ -663,3 +668,156 @@ describe('the watchlist in the search (Milestone 3, task 5; TV design 5.3)', () 
     expect(rows()).toHaveLength(4)
   })
 })
+
+/**
+ * The literal v3 values the search takes in each look: Paper boards "Search / Live dark" and
+ * "Search / Live light" (TV kit; the watchlist row, typing, results, no match and error states),
+ * read with get_computed_styles. The file's tokens match src/ui/v3-tokens.ts (the token check below).
+ */
+const LOOKS = {
+  dark: {
+    canvas: '#040404',
+    raised: '#131313',
+    text: '#f3f3f3',
+    text2: '#ababab',
+    text3: '#828282',
+    accent: '#f94ad3',
+  },
+  light: {
+    canvas: '#f5f5f5',
+    raised: '#f6f6f6',
+    text: '#0f0f0f',
+    text2: '#525252',
+    text3: '#6e6e6e',
+    accent: '#c003a0',
+  },
+} as const
+
+describe.each(['light', 'dark'] as const)(
+  'the search in the %s look (Paper Search boards)',
+  (scheme) => {
+    const lit = LOOKS[scheme]
+    const styleOf = (node: { props: { style?: unknown } }) =>
+      StyleSheet.flatten(node.props.style as never) as Record<string, unknown>
+    const WEB: WatchlistsView = {
+      kind: 'lists',
+      source: 'web',
+      lists: [{ id: 'banks', name: 'Banks', items: [{ exchange: 'NSE', symbol: 'HDFCBANK' }] }],
+      note: null,
+    }
+
+    beforeEach(() => usePrefs.setState({ ...PREFS_DEFAULTS, theme: scheme }))
+
+    test('the token values this look uses match the Paper literals', () => {
+      expect(tokens.roles[scheme].canvas).toBe(lit.canvas)
+      expect(tokens.roles[scheme].raised).toBe(lit.raised)
+      expect(tokens.roles[scheme].text).toBe(lit.text)
+      expect(tokens.roles[scheme].text2).toBe(lit.text2)
+      expect(tokens.roles[scheme].text3).toBe(lit.text3)
+      expect(tokens.roles[scheme].accent).toBe(lit.accent)
+    })
+
+    test('the screen stands on the canvas, the heading is in the secondary text, and the hint too', async () => {
+      await open({ watchlists: fakeWatchlists(WEB, 'banks') })
+      expect(styleOf(screen.getByTestId('screen')).backgroundColor).toBe(lit.canvas)
+      expect(styleOf(screen.getByTestId('search-watchlist')).color).toBe(lit.text2)
+      expect(styleOf(screen.getByTestId('search-hint')).color).toBe(lit.text2)
+      // the hint's key before the colon is the text colour, bold; its separator is tertiary
+      expect(styleOf(within(screen.getByTestId('search-hint')).getByText('OK:')).color).toBe(
+        lit.text,
+      )
+      expect(styleOf(within(screen.getByTestId('search-hint')).getByText(' · ')).color).toBe(
+        lit.text3,
+      )
+    })
+
+    /**
+     * Each span of the hint line with the size it is drawn at: its own fontSize, else the nearest
+     * one above it up to the line (a nested React Native Text takes its line's size unless its own
+     * style sets one).
+     */
+    const hintSpanSizes = () => {
+      type Host = {
+        type: unknown
+        parent: Host | null
+        children: (Host | string)[]
+        props: { style?: unknown }
+      }
+      const line = screen.getByTestId('search-hint') as unknown as Host
+      const sizeOf = (n: Host): unknown => {
+        for (let at: Host | null = n; at !== null; at = at.parent) {
+          const own = typeof at.type === 'string' ? styleOf(at).fontSize : undefined
+          if (own !== undefined || at === line) return own
+        }
+        return undefined
+      }
+      const spans: { text: string; fontSize: unknown }[] = []
+      const walk = (n: Host) => {
+        const kids = n.children ?? []
+        if (
+          typeof n.type === 'string' &&
+          kids.length > 0 &&
+          kids.every((k) => typeof k === 'string')
+        ) {
+          spans.push({ text: kids.join(''), fontSize: sizeOf(n) })
+          return
+        }
+        for (const k of kids) if (typeof k !== 'string') walk(k)
+      }
+      for (const k of line.children) if (typeof k !== 'string') walk(k)
+      return spans
+    }
+
+    test("every span of the hint line is drawn at the line's caption size, 16 sp: the keys, the actions and the dots (review finding I)", async () => {
+      await open({ watchlists: fakeWatchlists(WEB, 'banks') })
+      const atCaption = () => {
+        expect(styleOf(screen.getByTestId('search-hint')).fontSize).toBe(textSize.caption)
+        const spans = hintSpanSizes()
+        expect(spans.map((s) => s.text).join('')).toBe(hint())
+        expect(spans.length).toBeGreaterThan(1)
+        expect(spans).toEqual(spans.map((s) => ({ text: s.text, fontSize: textSize.caption })))
+      }
+      // the field's hint, then a row's
+      expect(hint()).toBe(SEARCH_HINT.fieldWatchlist)
+      atCaption()
+      await focus('search-row-NSE-HDFCBANK')
+      expect(hint()).toBe(SEARCH_HINT.list)
+      atCaption()
+    })
+
+    test('a row is its words in the board roles: symbol in the text colour, dots tertiary, exchange and name secondary', async () => {
+      await open({ watchlists: fakeWatchlists(WEB, 'banks') })
+      const rowNode = screen.getByTestId('search-row-NSE-HDFCBANK')
+      expect(textOf(rowNode)).toBe(searchRow({ symbol: 'HDFCBANK', exchange: 'NSE' }))
+      expect(styleOf(within(rowNode).getByText('HDFCBANK')).color).toBe(lit.text)
+      expect(styleOf(within(rowNode).getByText('·')).color).toBe(lit.text3)
+      expect(styleOf(within(rowNode).getByText('NSE')).color).toBe(lit.text2)
+    })
+
+    test('a row at rest has no ground and no ring; the focused row takes the accent ring and the raised ground', async () => {
+      await open({ watchlists: fakeWatchlists(WEB, 'banks') })
+      const rowNode = screen.getByTestId('search-row-NSE-HDFCBANK')
+      expect(styleOf(rowNode).backgroundColor).toBe('transparent')
+      await focus('search-row-NSE-HDFCBANK')
+      expect(styleOf(rowNode).borderColor).toBe(lit.accent)
+      expect(styleOf(rowNode).backgroundColor).toBe(lit.raised)
+    })
+
+    test('the found rows carry the name in the secondary text, and nothing found says so in the secondary text', async () => {
+      await open()
+      await focus('search-field')
+      await type('reli')
+      await pass(SEARCH_DEBOUNCE_MS)
+      await answered()
+      const rowNode = screen.getByTestId('search-row-NSE-RELIANCE')
+      expect(textOf(rowNode)).toBe(
+        searchRow({ symbol: 'RELIANCE', exchange: 'NSE', name: 'RELIANCE INDUSTRIES' }),
+      )
+      expect(styleOf(within(rowNode).getByText('RELIANCE INDUSTRIES')).color).toBe(lit.text2)
+      await type('zzz')
+      await pass(SEARCH_DEBOUNCE_MS)
+      await answered()
+      expect(styleOf(screen.getByTestId('search-empty')).color).toBe(lit.text2)
+    })
+  },
+)

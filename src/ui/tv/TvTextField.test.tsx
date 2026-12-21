@@ -3,7 +3,8 @@ import { Animated, StyleSheet, TextInput, TVEventHandler } from 'react-native'
 import { PREFS_DEFAULTS, usePrefs } from '~/core/config/prefs'
 import { fakeKeyboard } from '../../../test/helpers/fakeKeyboard'
 import { buildTheme, ThemeProvider } from '../theme'
-import { focus, outline, tokens } from '../tokens'
+import { focus } from '../tokens'
+import { outline, tokens } from '../v3-tokens'
 import { TvTextField } from './TvTextField'
 
 const flat = (el: { props: { style?: unknown } }) => StyleSheet.flatten(el.props.style as never)
@@ -42,7 +43,7 @@ test('focus shows the accent ring, blur drops it', async () => {
   await fireEvent(screen.getByTestId('field'), 'focus')
   const on = flat(screen.getByTestId('field'))
   expect(on.borderWidth).toBe(3)
-  expect(on.borderColor).toBe(tokens.dark.primary)
+  expect(on.borderColor).toBe(tokens.dark.ring)
   await fireEvent(screen.getByTestId('field'), 'blur')
   expect(flat(screen.getByTestId('field')).borderColor).toBe(tokens.dark.border)
 })
@@ -205,7 +206,7 @@ test('framed: the keyboard Done key submits, closes the keyboard and gives the f
   expect(screen.getByTestId('find-input').props.submitBehavior).toBe('blurAndSubmit')
   await fireEvent.press(box)
   await fireEvent(screen.getByTestId('find-input'), 'focus')
-  expect(flat(screen.getByTestId('find')).borderColor).toBe(tokens.dark.primary)
+  expect(flat(screen.getByTestId('find')).borderColor).toBe(tokens.dark.ring)
   // Done: the blur that comes with it is for a TextInput made again, so it may never be heard
   await fireEvent(screen.getByTestId('find-input'), 'submitEditing')
   expect(onSubmit).toHaveBeenCalledTimes(1)
@@ -215,7 +216,7 @@ test('framed: the keyboard Done key submits, closes the keyboard and gives the f
   expect(screen.getByTestId('find-input').props.value).toBe('super')
   // the box takes the focus: the ring; Down to a row: the edge at rest, not a ring left behind
   await fireEvent(again, 'focus')
-  expect(flat(screen.getByTestId('find')).borderColor).toBe(tokens.dark.primary)
+  expect(flat(screen.getByTestId('find')).borderColor).toBe(tokens.dark.ring)
   await fireEvent(screen.getByTestId('find'), 'blur')
   expect(flat(screen.getByTestId('find')).borderColor).toBe('transparent')
   expect(flat(screen.getByTestId('find-edge')).borderColor).toBe(outline.dark)
@@ -256,9 +257,12 @@ describe.each(['dark', 'light'] as const)('framed, %s', (scheme) => {
       expect(edge().borderWidth as number).toBeLessThan(focus.ringWidth)
       // WCAG 1.4.11's 3:1 for a control's edge, against the card the pane menu is drawn in
       expect(contrast(outline[scheme], c.card)).toBeGreaterThanOrEqual(3)
-      // WCAG 2.4.13's 3:1 between the focused and the unfocused state, and design 5.0 item 3
-      // (a large, unmistakable ring): the ring that replaces the edge is told from it at 3 m
-      expect(contrast(outline[scheme], ring)).toBeGreaterThanOrEqual(3)
+      // WCAG 2.4.13's 3:1 between the same pixels focused and unfocused: the ring's place is the
+      // card at rest (the edge lies inside it, not under it), so the ring's 3 dp go from the card
+      // to the ring. Design 5.0 item 3 (a large, unmistakable ring): focus also triples the width
+      // (1 dp to 3 dp, above) and grows the box (below). With the v3 accent ring the grey edge is
+      // no longer 3:1 against the ring's colour (1.41 light, 1.99 dark); they never share pixels.
+      expect(contrast(c.card, ring)).toBeGreaterThanOrEqual(3)
       // what is typed, and the placeholder colour, read from 3 m too (WCAG 1.4.3's 4.5:1 for text)
       const input = screen.getByTestId('find-input')
       expect(flat(input).color).toBe(c.foreground)
@@ -305,10 +309,10 @@ test('framed: OK holds the ring and the grow across the box-to-keyboard hand-off
     // OK: the box's blur comes before the TextInput's focus
     await fireEvent.press(screen.getByTestId('find'))
     await fireEvent(screen.getByTestId('find'), 'blur')
-    expect(flat(screen.getByTestId('find')).borderColor).toBe(tokens.dark.primary)
+    expect(flat(screen.getByTestId('find')).borderColor).toBe(tokens.dark.ring)
     expect(screen.queryByTestId('find-edge')).toBeNull()
     await fireEvent(screen.getByTestId('find-input'), 'focus')
-    expect(flat(screen.getByTestId('find')).borderColor).toBe(tokens.dark.primary)
+    expect(flat(screen.getByTestId('find')).borderColor).toBe(tokens.dark.ring)
     // one grow, never a shrink and a grow again
     expect(grows.mock.calls.map(([, to]) => to.toValue)).toEqual([focus.scale])
   } finally {
@@ -401,7 +405,7 @@ test('framed: Back closes the keyboard and leaves the focus in the TextInput: ke
   await tvKeyboard('keyboardDidHide')
   expect(onTyping).toHaveBeenLastCalledWith(false)
   // the field still has the focus: the ring and the grow stay on the box
-  expect(flat(screen.getByTestId('find')).borderColor).toBe(tokens.dark.primary)
+  expect(flat(screen.getByTestId('find')).borderColor).toBe(tokens.dark.ring)
   expect(screen.queryByTestId('find-edge')).toBeNull()
   // OK on the TextInput raises the keyboard again: its key up reaches the app first
   await pressKey('select')
@@ -462,13 +466,13 @@ test('a plain field: the D-pad focus on its TextInput is not typing; OK on it ra
   await fireEvent(screen.getByTestId('find'), 'focus')
   expect(onTyping).not.toHaveBeenCalled()
   // the focused TextInput keeps its ring
-  expect(flat(screen.getByTestId('find')).borderColor).toBe(tokens.dark.primary)
+  expect(flat(screen.getByTestId('find')).borderColor).toBe(tokens.dark.ring)
   await pressKey('select')
   expect(onTyping).toHaveBeenLastCalledWith(true)
   // Back: hidden, no blur; the ring stays
   await tvKeyboard('keyboardDidHide')
   expect(onTyping).toHaveBeenLastCalledWith(false)
-  expect(flat(screen.getByTestId('find')).borderColor).toBe(tokens.dark.primary)
+  expect(flat(screen.getByTestId('find')).borderColor).toBe(tokens.dark.ring)
   await pressKey('select')
   expect(onTyping).toHaveBeenLastCalledWith(true)
   await remote('down', 0)

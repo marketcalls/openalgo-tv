@@ -41,8 +41,8 @@
 // Back's steps to stay true meanwhile (fix round 1; design 5.0 item 2); the field's own hint comes
 // back at that key.
 import { type Href, useRouter } from 'expo-router'
-import { useCallback, useMemo, useRef, useState } from 'react'
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { Fragment, useCallback, useMemo, useRef, useState } from 'react'
+import { ScrollView, Text as Span, StyleSheet, View } from 'react-native'
 import { useWatchlists, type WatchlistsState, type WebList } from '~/core/watchlists/contract'
 import {
   distinctRows,
@@ -52,12 +52,14 @@ import {
   useSymbolSearch,
 } from '~/market/instruments/useSymbolSearch'
 import { Text } from '~/ui/Text'
+import { useTheme } from '~/ui/theme'
 import { focus, spacing } from '~/ui/tokens'
 import { Focusable } from '~/ui/tv/Focusable'
 import { Screen } from '~/ui/tv/Screen'
 import { TvButton } from '~/ui/tv/TvButton'
 import { TvTextField } from '~/ui/tv/TvTextField'
-import { SEARCH_COPY, SEARCH_HINT, searchRow } from './copy'
+import { tokens } from '~/ui/v3-tokens'
+import { SEARCH_COPY, SEARCH_HINT } from './copy'
 import { useGridStore } from './gridStore'
 
 // Moved to useSymbolSearch (Milestone 3, task 8); the search's own names for them stay.
@@ -94,6 +96,31 @@ type Row = { exchange: string; symbol: string; name?: string | null }
 
 const NO_ROWS: readonly Row[] = []
 
+/**
+ * The hint line's words, as the board sets them: parts separated by a tertiary " · ", each part
+ * split at its first ": " so the key before the colon is bold in the text colour and the action
+ * after it in the secondary. The words are the same as the string's; only their colours differ.
+ * The spans are plain React Native Text, as settings sets them, so they keep the line's caption
+ * size: the app's Text would set its body size on each (review finding I).
+ */
+function hintWords(
+  text: string,
+  c: { foreground: string; mutedForeground: string; textSecondary: string },
+) {
+  return text.split(' · ').map((part, i) => {
+    const at = part.indexOf(': ')
+    const key = at > 0 ? part.slice(0, at + 1) : ''
+    const rest = at > 0 ? part.slice(at + 1) : part
+    return (
+      <Fragment key={part}>
+        {i > 0 ? <Span style={{ color: c.mutedForeground }}>{' · '}</Span> : null}
+        {key !== '' ? <Span style={{ color: c.foreground, fontWeight: '600' }}>{key}</Span> : null}
+        <Span style={{ color: c.textSecondary }}>{rest}</Span>
+      </Fragment>
+    )
+  })
+}
+
 /** The web watchlist the trader last showed, else the first; null while the lists load. */
 function shownList({ view, shown }: WatchlistsState): WebList | null {
   if (view.kind !== 'lists') return null
@@ -101,6 +128,7 @@ function shownList({ view, shown }: WatchlistsState): WebList | null {
 }
 
 export function SearchScreen({ pane }: { pane: string | null }) {
+  const t = useTheme()
   const router = useRouter()
   const watchlists = useWatchlists()
   const [query, setQuery] = useState('')
@@ -158,7 +186,7 @@ export function SearchScreen({ pane }: { pane: string | null }) {
       : SEARCH_HINT.field
 
   return (
-    <Screen>
+    <Screen background={tokens.roles[t.scheme].canvas}>
       <View style={styles.top}>
         <TvTextField
           key={`field:${fieldFocus}`}
@@ -176,7 +204,11 @@ export function SearchScreen({ pane }: { pane: string | null }) {
       <View style={styles.body}>
         {watchRows.length > 0 && list !== null ? (
           <>
-            <Text testID="search-watchlist" tone="muted" numberOfLines={1} style={styles.heading}>
+            <Text
+              testID="search-watchlist"
+              numberOfLines={1}
+              style={[styles.heading, { color: t.c.textSecondary, fontWeight: '500' }]}
+            >
               {SEARCH_COPY.fromWatchlist(list.name)}
             </Text>
             <ScrollView
@@ -214,7 +246,7 @@ export function SearchScreen({ pane }: { pane: string | null }) {
           </ScrollView>
         ) : null}
         {typed && found?.kind === 'none' ? (
-          <Text testID="search-empty" tone="muted" style={styles.note}>
+          <Text testID="search-empty" style={[styles.note, { color: t.c.textSecondary }]}>
             {SEARCH_COPY.empty(found.query)}
           </Text>
         ) : null}
@@ -232,8 +264,16 @@ export function SearchScreen({ pane }: { pane: string | null }) {
           </View>
         ) : null}
       </View>
-      <Text testID="search-hint" variant="caption" tone="muted" numberOfLines={1}>
-        {spot !== 'field' ? SEARCH_HINT[spot] : typing ? SEARCH_HINT.fieldTyping : fieldHint}
+      <Text
+        testID="search-hint"
+        variant="caption"
+        numberOfLines={1}
+        style={{ color: t.c.textSecondary }}
+      >
+        {hintWords(
+          spot !== 'field' ? SEARCH_HINT[spot] : typing ? SEARCH_HINT.fieldTyping : fieldHint,
+          t.c,
+        )}
       </Text>
     </Screen>
   )
@@ -251,16 +291,44 @@ function SearchRow({
   onFocus: () => void
   onPress: () => void
 }) {
+  const t = useTheme()
   const [pref] = useState(preferred)
+  const [focused, setFocused] = useState(false)
+  // the words of `symbol · exchange · name` (the empty name left out), each in its v3 role: the
+  // symbol in the text colour, the exchange and name in the secondary, the dots in the tertiary
+  const words = [
+    { role: 'symbol', word: row.symbol },
+    { role: 'exchange', word: row.exchange },
+    { role: 'name', word: row.name ?? '' },
+  ].filter((p) => p.word !== '')
   return (
     <Focusable
       testID={`search-row-${row.exchange}-${row.symbol}`}
       preferred={pref}
-      onFocus={onFocus}
+      onFocus={() => {
+        setFocused(true)
+        onFocus()
+      }}
+      onBlur={() => setFocused(false)}
       onPress={onPress}
-      style={styles.row}
+      ringColor={t.c.ring}
+      style={[styles.row, { backgroundColor: focused ? t.c.secondary : 'transparent' }]}
     >
-      <Text numberOfLines={1}>{searchRow(row)}</Text>
+      <Text numberOfLines={1}>
+        {words.map((p, i) => (
+          <Fragment key={p.role}>
+            {i > 0 ? <Text style={{ color: t.c.mutedForeground }}>{' · '}</Text> : null}
+            <Text
+              style={{
+                color: i === 0 ? t.c.foreground : t.c.textSecondary,
+                fontWeight: i === 0 ? (focused ? '600' : '500') : undefined,
+              }}
+            >
+              {p.word}
+            </Text>
+          </Fragment>
+        ))}
+      </Text>
     </Focusable>
   )
 }

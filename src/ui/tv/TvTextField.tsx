@@ -10,7 +10,8 @@ import {
 } from 'react-native'
 import { Text } from '../Text'
 import { useTheme } from '../theme'
-import { focus, outline, spacing } from '../tokens'
+import { focus, spacing } from '../tokens'
+import { outline } from '../v3-tokens'
 import { Focusable } from './Focusable'
 
 /**
@@ -31,8 +32,9 @@ import { Focusable } from './Focusable'
  * TextInput inside it, which opens the TV keyboard; the D-pad focus alone never does, since the
  * focus engine stops at the box (its edge is nearer than the TextInput's, which no arrow reaches
  * from the box). At rest the ring's place is clear and a thin edge in the `outline` token lies
- * inside it, as a watchlist tile's does: it reads at 3 m on the card-coloured panels the box sits in
- * and is 3:1 against the focus ring, in both themes. While the box or its TextInput has the focus,
+ * inside it, as a watchlist tile's does: it reads at 3 m on the card-coloured panels the box sits in,
+ * and the ring's place goes from the card to the ring at 3:1 or more, in both themes. While the box
+ * or its TextInput has the focus,
  * the edge gives way to the standard 3 dp focus ring and the box grows to 1.05, as every control
  * does (Focusable's `held` while the TextInput types): width, colour and size all change (design
  * 5.0 items 3 and 8; task 11c fix round 1, finding 1; Milestone 3, task 6b).
@@ -273,9 +275,10 @@ const styles = StyleSheet.create({
   },
   /**
    * A framed box's edge at rest, inside the ring's place: thin, a third of the ring, in the
-   * `outline` token, 3:1 against the card it sits on (WCAG 1.4.11) and against the focus ring that
-   * replaces it (WCAG 2.4.13), in both themes (#737373: 3.78:1 on the dark card and 3.76:1 against
-   * its focus #e5e5e5; 4.74:1 on white and 3.78:1 against its focus #171717).
+   * `outline` token, 3:1 against the card it sits on (WCAG 1.4.11), in both themes (v3 edge:
+   * #636363 is 3.30:1 on the dark surface, #808080 is 3.95:1 on white). It never shares pixels with
+   * the ring: focused, the ring's place goes from the card to the v3 accent (WCAG 2.4.13: 6.55:1
+   * dark, 5.58:1 light) and the edge goes away.
    */
   edge: {
     position: 'absolute',

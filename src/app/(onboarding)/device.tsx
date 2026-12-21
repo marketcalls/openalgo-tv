@@ -14,8 +14,7 @@ import { saveSignIn } from '~/features/onboarding/saveSignIn'
 import { useServerSubmit } from '~/features/onboarding/useServerSubmit'
 import { Text } from '~/ui/Text'
 import { useTheme } from '~/ui/theme'
-import { spacing } from '~/ui/tokens'
-import { Screen } from '~/ui/tv/Screen'
+import { TvFrame } from '~/ui/tv/TvFrame'
 
 export default function DeviceRoute() {
   const { draft, deps } = useOnboarding()
@@ -78,7 +77,9 @@ export default function DeviceRoute() {
   }
 
   return (
-    <Screen title="Sign in with a code">
+    // The heading-size title and the pre-v3 16 dp under it: the board is drawn at about twice the
+    // screen, and the code, its QR, the scopes line and the buttons need the height (review finding A)
+    <TvFrame title="Sign in with a code" titleSize="heading" hint="" gap={16}>
       {problem ? (
         <Text testID="device-error" style={[styles.problem, { color: c.destructive }]}>
           {problem}
@@ -96,8 +97,12 @@ export default function DeviceRoute() {
           setProblem(DEVICE_COPY.gone)
         }}
       />
-    </Screen>
+    </TvFrame>
   )
 }
 
-const styles = StyleSheet.create({ problem: { marginBottom: spacing.sm } })
+// The error line is the loss colour at the app's body size, 20 over 24, medium weight, as the
+// notice screens' errors (the board's 24 over 32 is drawn at about twice the TV's dp).
+const styles = StyleSheet.create({
+  problem: { fontSize: 20, lineHeight: 24, fontWeight: '500', marginBottom: 8 },
+})

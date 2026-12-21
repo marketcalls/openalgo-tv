@@ -112,10 +112,11 @@ import type {
 } from '~/dom/bridge/protocol'
 import { Text } from '~/ui/Text'
 import { useTheme } from '~/ui/theme'
-import { spacing } from '~/ui/tokens'
+import { spacing, type as textType } from '~/ui/tokens'
 import { Focusable } from '~/ui/tv/Focusable'
 import { TvButton } from '~/ui/tv/TvButton'
 import { TvTextField } from '~/ui/tv/TvTextField'
+import { tokens } from '~/ui/v3-tokens'
 import { whenShown } from './changes'
 import { activeSettings } from './conditions'
 import { useGridControls } from './controls'
@@ -776,7 +777,10 @@ export function PaneMenu({
                     onSubmit={() => {}}
                   />
                   {words !== '' && found.length === 0 ? (
-                    <Text testID="pane-menu-find-none" tone="muted" style={styles.none}>
+                    <Text
+                      testID="pane-menu-find-none"
+                      style={[styles.none, { color: c.textSecondary }]}
+                    >
                       {findNone(words)}
                     </Text>
                   ) : null}
@@ -832,36 +836,31 @@ function MenuRow({
   // decided as the row is made, never after: a panel's rows are made again with each panel
   const [pref] = useState(preferred)
   const right: ReactNode = item.current ? (
-    <Text variant="caption" tone="muted">
+    <Text variant="caption" style={[styles.current, { color: c.textSecondary }]}>
       {MENU_COPY.current}
     </Text>
   ) : item.value !== undefined ? (
     <Text
       testID={`${item.id}-value`}
-      tone="muted"
       numberOfLines={1}
       ellipsizeMode="tail"
-      style={styles.rowValue}
+      style={[styles.rowValue, { color: c.textSecondary }]}
     >
       {item.value}
     </Text>
   ) : null
   return (
-    <Focusable
+    <MenuFocusable
       testID={item.id}
       preferred={pref}
       onFocus={() => onFocus(item.id)}
       onPress={item.onPress}
-      style={styles.item}
     >
       <View style={styles.row}>
         {item.swatch === undefined ? null : (
           <View
             testID={`swatch-${item.id}`}
-            style={[
-              styles.swatch,
-              { backgroundColor: item.swatch, borderColor: c.mutedForeground },
-            ]}
+            style={[styles.swatch, { backgroundColor: item.swatch, borderColor: c.textSecondary }]}
           />
         )}
         {/* beside a value the label is never cut: the value gives way (task 9b) */}
@@ -873,6 +872,46 @@ function MenuRow({
         </Text>
         {right}
       </View>
+    </MenuFocusable>
+  )
+}
+
+/**
+ * A row of a pane menu, a list row or a settings row (v3 TvMenuRow): the focus is the accent ring
+ * and the pressed ground under the row; at rest the row sits on the panel's overlay. The state
+ * lives here, so a focus moves only this row.
+ */
+function MenuFocusable({
+  testID,
+  preferred,
+  onFocus,
+  onPress,
+  children,
+}: {
+  testID: string
+  preferred: boolean
+  onFocus: () => void
+  onPress: () => void
+  children: ReactNode
+}) {
+  const { c, scheme } = useTheme()
+  // the board's pressed ground: a role of the v3 palette the theme's colours do not carry
+  const pressed = tokens.roles[scheme].pressed
+  const [focused, setFocused] = useState(false)
+  return (
+    <Focusable
+      testID={testID}
+      preferred={preferred}
+      onFocus={() => {
+        setFocused(true)
+        onFocus()
+      }}
+      onBlur={() => setFocused(false)}
+      onPress={onPress}
+      ringColor={c.ring}
+      style={[styles.item, focused ? { backgroundColor: pressed } : null]}
+    >
+      {children}
     </Focusable>
   )
 }
@@ -914,13 +953,12 @@ function SettingsPanel({
           const id = `study-input-${i.key}`
           const on = isActive(i)
           return (
-            <Focusable
+            <MenuFocusable
               key={i.key}
               testID={id}
               preferred={id === first}
               onFocus={() => onRow(i.key)}
               onPress={() => onPressRow(i)}
-              style={styles.item}
             >
               {/* an inactive setting dims what it says; its focus ring stays whole (C4) */}
               <View testID={`content-${id}`} style={[styles.row, on ? null : styles.off]}>
@@ -929,7 +967,7 @@ function SettingsPanel({
                 </Text>
                 <Control input={i} value={draftOf(i)} />
               </View>
-            </Focusable>
+            </MenuFocusable>
           )
         })}
       </ScrollView>
@@ -968,11 +1006,14 @@ function SettingsPanel({
  * words beside a track and knob, a colour as its swatch beside its name.
  */
 function Control({ input, value }: { input: StudyInput; value: StudySettings[string] }) {
-  const theme = useTheme()
-  const { c } = theme
+  const { c } = useTheme()
   const key = input.key
   const words = (
-    <Text testID={`study-input-${key}-value`} tone="muted" numberOfLines={1} style={styles.value}>
+    <Text
+      testID={`study-input-${key}-value`}
+      numberOfLines={1}
+      style={[styles.value, { color: c.textSecondary }]}
+    >
       {shown(input, value)}
     </Text>
   )
@@ -986,12 +1027,16 @@ function Control({ input, value }: { input: StudyInput; value: StudySettings[str
         <View style={styles.control}>
           <View
             testID={`study-less-${key}`}
-            style={[styles.less, { borderRightColor: c.foreground }, atLeast ? styles.dim : null]}
+            style={[
+              styles.less,
+              { borderRightColor: c.textSecondary },
+              atLeast ? styles.dim : null,
+            ]}
           />
           {words}
           <View
             testID={`study-more-${key}`}
-            style={[styles.more, { borderLeftColor: c.foreground }, atMost ? styles.dim : null]}
+            style={[styles.more, { borderLeftColor: c.textSecondary }, atMost ? styles.dim : null]}
           />
         </View>
       )
@@ -1004,12 +1049,20 @@ function Control({ input, value }: { input: StudyInput; value: StudySettings[str
             testID={`study-switch-${key}`}
             style={[
               styles.track,
-              { backgroundColor: value === true ? theme.entered : c.mutedForeground },
+              value === true
+                ? { backgroundColor: c.primary, borderColor: c.primary }
+                : { backgroundColor: c.secondary, borderColor: c.input },
             ]}
           >
             <View
               testID={`study-knob-${key}`}
-              style={[styles.knob, { alignSelf: value === true ? 'flex-end' : 'flex-start' }]}
+              style={[
+                styles.knob,
+                { alignSelf: value === true ? 'flex-end' : 'flex-start' },
+                {
+                  backgroundColor: value === true ? c.primaryForeground : c.mutedForeground,
+                },
+              ]}
             />
           </View>
         </View>
@@ -1021,7 +1074,7 @@ function Control({ input, value }: { input: StudyInput; value: StudySettings[str
             testID={`study-swatch-${key}`}
             style={[
               styles.swatch,
-              { backgroundColor: String(value), borderColor: c.mutedForeground },
+              { backgroundColor: String(value), borderColor: c.textSecondary },
             ]}
           />
           {words}
@@ -1041,7 +1094,10 @@ const styles = StyleSheet.create({
     borderLeftWidth: 1,
   },
   trap: { flex: 1 },
-  title: { marginBottom: spacing.sm },
+  // the v3 title: semibold, tracked in at -0.02 em
+  title: { marginBottom: spacing.sm, letterSpacing: -0.02 * textType.heading },
+  // a row's mark for what the pane shows now: a caption in the medium weight
+  current: { fontWeight: '500' },
   body: { flexShrink: 1 },
   // Add indicator's field, inset as the rows are: its box's focus grow (1.05) is never cut
   find: { paddingHorizontal: ROW_INSET, marginBottom: spacing.xs },
@@ -1070,8 +1126,15 @@ const styles = StyleSheet.create({
     borderTopColor: 'transparent',
     borderBottomColor: 'transparent',
   },
-  track: { width: 40, height: 22, borderRadius: 11, padding: 3, justifyContent: 'center' },
-  knob: { width: 16, height: 16, borderRadius: 8, backgroundColor: '#ffffff' },
+  track: {
+    width: 40,
+    height: 22,
+    borderRadius: 11,
+    padding: 3,
+    borderWidth: 1,
+    justifyContent: 'center',
+  },
+  knob: { width: 16, height: 16, borderRadius: 8 },
   item: { marginVertical: 2 },
   row: {
     flexDirection: 'row',

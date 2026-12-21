@@ -9,8 +9,9 @@ import { usePrefs } from '~/core/config/prefs'
 import { type Services, ServicesProvider } from '~/core/services/services'
 import type { GridCommand, PaneInfo, PaneStudy } from '~/dom/bridge/protocol'
 import { buildTheme, ThemeProvider } from '~/ui/theme'
-import { focus as FOCUS, outline, spacing, type as textSize } from '~/ui/tokens'
+import { focus as FOCUS, spacing, type as textSize } from '~/ui/tokens'
 import { CONTENT } from '~/ui/tv/box'
+import { outline } from '~/ui/v3-tokens'
 import { type FakeChartSync, fakeChartSync } from '../../../test/helpers/fakeChartSync'
 import { fakeKeyboard } from '../../../test/helpers/fakeKeyboard'
 import { flexRow, textWidth, textWidthAtMost } from '../../../test/helpers/textWidth'
@@ -747,6 +748,18 @@ test('intervals in plain words', () => {
 /** A view's style, flattened. */
 const look = (id: string) =>
   Object.assign({}, ...[screen.getByTestId(id).props.style].flat(9)) as Record<string, unknown>
+/** The WCAG relative luminance of a #rrggbb colour, and the contrast ratio of two colours. */
+const luminance = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = Number.parseInt(hex.slice(i, i + 2), 16) / 255
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * (r as number) + 0.7152 * (g as number) + 0.0722 * (b as number)
+}
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number]
+  return (hi + 0.05) / (lo + 0.05)
+}
 const openSettings = async (instanceId = 'h1') => {
   await open('indicators')
   await press('pane-menu-settings')
@@ -1137,15 +1150,91 @@ test.each(['dark', 'light'] as const)(
     try {
       await openSettings()
       const swatch = look('study-swatch-upColor')
-      expect(swatch).toMatchObject({ borderWidth: 2, borderColor: c.mutedForeground })
+      expect(swatch).toMatchObject({ borderWidth: 2, borderColor: c.textSecondary })
       await press('study-input-upColor')
       for (const name of ['Black', 'White']) {
         const s = Object.assign(
           {},
           ...[screen.getByTestId(`swatch-study-colour-${name}`).props.style].flat(9),
         )
-        expect([name, s.borderWidth, s.borderColor]).toEqual([name, 2, c.mutedForeground])
+        expect([name, s.borderWidth, s.borderColor]).toEqual([name, 2, c.textSecondary])
       }
+    } finally {
+      await cleanup()
+      usePrefs.setState({ theme: 'dark' })
+    }
+  },
+)
+
+// The v3 Paper board's literal values (Chart / Live dark and Live light / Pane menu), as the
+// palette in v3-tokens.ts holds them: the panel, the title, a focused row, the words and the
+// controls. Pinned here so a token change shows up as a failure, not as a silent look change.
+const BOARD = {
+  dark: {
+    line: '#1e1e1e',
+    text: '#f3f3f3',
+    text2: '#ababab',
+    accent: '#f94ad3',
+    pressed: '#242424',
+    ink: '#f3f3f3',
+    onInk: '#0a0a0a',
+    raised: '#131313',
+    edge: '#636363',
+    text3: '#828282',
+  },
+  light: {
+    line: '#e3e3e3',
+    text: '#0f0f0f',
+    text2: '#525252',
+    accent: '#c003a0',
+    pressed: '#ebebeb',
+    ink: '#0f0f0f',
+    onInk: '#fcfcfc',
+    raised: '#f6f6f6',
+    edge: '#808080',
+    text3: '#6e6e6e',
+  },
+} as const
+
+test.each(['dark', 'light'] as const)(
+  'in the %s theme the pane menu is drawn in the v3 board colours: a focused row in the accent ring on the pressed ground, the words in text2, the switch in ink (v3 restyle)',
+  async (scheme) => {
+    usePrefs.setState({ theme: scheme })
+    const lit = BOARD[scheme]
+    try {
+      await open()
+      expect(look('pane-menu-title')).toMatchObject({ color: lit.text, letterSpacing: -0.52 })
+      await focus('pane-menu-symbol')
+      expect(look('pane-menu-symbol')).toMatchObject({
+        borderColor: lit.accent,
+        borderWidth: FOCUS.ringWidth,
+        backgroundColor: lit.pressed,
+      })
+      expect(look('pane-menu-symbol-value')).toMatchObject({ color: lit.text2 })
+      await cleanup()
+      await openSettings()
+      expect(look('study-input-amplitude')).toMatchObject({ borderColor: 'transparent' })
+      await focus('study-input-amplitude')
+      expect(look('study-input-amplitude')).toMatchObject({
+        borderColor: lit.accent,
+        backgroundColor: lit.pressed,
+      })
+      expect(look('study-less-amplitude')).toMatchObject({ borderRightColor: lit.text2 })
+      expect(look('study-input-amplitude-value')).toMatchObject({ color: lit.text2 })
+      // a switch that is on: ink track with its edge in ink, and the knob in the ink's foreground
+      expect(look('study-switch-showLabels')).toMatchObject({
+        backgroundColor: lit.ink,
+        borderColor: lit.ink,
+      })
+      expect(look('study-knob-showLabels')).toMatchObject({ backgroundColor: lit.onInk })
+      await press('study-input-showLabels')
+      // off: the raised ground with the edge, and the knob in text3
+      expect(look('study-switch-showLabels')).toMatchObject({
+        backgroundColor: lit.raised,
+        borderColor: lit.edge,
+      })
+      expect(look('study-knob-showLabels')).toMatchObject({ backgroundColor: lit.text3 })
+      expect(look('study-swatch-upColor')).toMatchObject({ borderColor: lit.text2 })
     } finally {
       await cleanup()
       usePrefs.setState({ theme: 'dark' })
@@ -1485,11 +1574,11 @@ test('OK on Type to find opens the TV keyboard: the box gives the focus to its T
   // Down into the results: the ring goes from the field
   await fireEvent(screen.getByTestId('pane-menu-find-input'), 'blur')
   await focus('pane-menu-study-supertrend')
-  // at rest (task 6b): the ring's place clear, and the thin edge in the outline token inside it,
-  // 3:1 against the card and against the focus ring
+  // at rest (task 6b): the ring's place clear, and the thin edge in the v3 outline (the Paper edge
+  // role) inside it, at least 3:1 against the surface it sits on (WCAG 1.4.11)
   expect(look('pane-menu-find').borderColor).toBe('transparent')
   expect(look('pane-menu-find-edge')).toMatchObject({ borderWidth: 1, borderColor: outline.dark })
-  expect(outline.dark).toBe(c.ring)
+  expect(contrast(outline.dark, c.card)).toBeGreaterThanOrEqual(3)
   expect(lastHint()).toBe(HINT_COPY.submenu)
 })
 

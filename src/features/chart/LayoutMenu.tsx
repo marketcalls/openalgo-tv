@@ -168,7 +168,10 @@ export function LayoutMenu({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <View testID="layout-menu" style={[styles.panel, { backgroundColor: c.card }]}>
+    <View
+      testID="layout-menu"
+      style={[styles.panel, { backgroundColor: c.popover, borderLeftColor: c.border }]}
+    >
       <TVFocusGuideView trapFocusUp trapFocusDown trapFocusLeft trapFocusRight>
         <Text variant="heading" style={styles.title}>
           {CHART_COPY.layout}
@@ -183,7 +186,11 @@ export function LayoutMenu({ onClose }: { onClose: () => void }) {
             <View style={styles.row}>
               <Text>{LAYOUT_COPY[layout]}</Text>
               {layout === current ? (
-                <Text testID={`layout-current-${layout}`} variant="caption" tone="muted">
+                <Text
+                  testID={`layout-current-${layout}`}
+                  variant="caption"
+                  style={{ color: c.textSecondary }}
+                >
                   {CHART_COPY.current}
                 </Text>
               ) : null}
@@ -203,6 +210,8 @@ const styles = StyleSheet.create({
     bottom: 0,
     width: 320,
     padding: spacing.md,
+    // the v3 board's hairline on the panel's chart side (the Paper 'line' role)
+    borderLeftWidth: 1,
   },
   title: { marginBottom: spacing.sm },
   row: {

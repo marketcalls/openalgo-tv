@@ -48,11 +48,13 @@ import {
 } from '~/core/watchlists/contract'
 import { pickForChart } from '~/features/chart'
 import { Text } from '~/ui/Text'
+import { useTheme } from '~/ui/theme'
 import { firstShownRow, mountedRows } from '~/ui/tv/rowWindow'
 import { Screen } from '~/ui/tv/Screen'
 import { useKeepAwake } from '~/ui/tv/useKeepAwake'
 import { useRested } from '~/ui/tv/useRested'
 import { WindowedRows, windowInset } from '~/ui/tv/WindowedRows'
+import { tokens } from '~/ui/v3-tokens'
 import { listLine, showsRetry, tabsHint, tileHint, WATCHLIST_COPY, WATCHLIST_HINT } from './copy'
 import { DepthPanel } from './DepthPanel'
 import { ListTabs, type TabsAsk } from './ListTabs'
@@ -124,6 +126,7 @@ function start(view: WatchlistsView, shown: string | null) {
 
 export function WatchlistScreen() {
   const router = useRouter()
+  const { c, scheme } = useTheme()
   const w = useWatchlists()
   const active = useScreenActive()
   useKeepAwake(WATCHLIST_KEEP_AWAKE_TAG, active)
@@ -404,7 +407,7 @@ export function WatchlistScreen() {
           : tileHint(focusedRow)
 
   return (
-    <Screen>
+    <Screen background={tokens.roles[scheme].canvas}>
       <View testID="watchlist-screen" style={styles.column}>
         <View style={styles.tabsRow}>
           <ListTabs
@@ -421,7 +424,12 @@ export function WatchlistScreen() {
           />
         </View>
         <View style={styles.lineRow}>
-          <Text testID="wl-line" variant="caption" tone="muted" numberOfLines={1}>
+          <Text
+            testID="wl-line"
+            variant="caption"
+            numberOfLines={1}
+            style={{ color: c.textSecondary }}
+          >
             {line ?? ''}
           </Text>
         </View>
@@ -473,7 +481,12 @@ export function WatchlistScreen() {
           </View>
         </QuoteTickerContext.Provider>
         <View style={styles.hintRow}>
-          <Text testID="wl-hint" variant="caption" tone="muted" numberOfLines={1}>
+          <Text
+            testID="wl-hint"
+            variant="caption"
+            numberOfLines={1}
+            style={{ color: c.textSecondary }}
+          >
             {hint}
           </Text>
         </View>

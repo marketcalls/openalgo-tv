@@ -23,8 +23,9 @@ import { log } from '~/core/log/logger'
 import { QrCode } from '~/ui/QrCode'
 import { Text } from '~/ui/Text'
 import { useTheme } from '~/ui/theme'
-import { spacing } from '~/ui/tokens'
-import { Focusable } from '~/ui/tv/Focusable'
+import { type } from '~/ui/tokens'
+import { lineOf } from '~/ui/tv/box'
+import { TvButton } from '~/ui/tv/TvButton'
 import {
   DEVICE_COPY,
   deviceScopesLine,
@@ -36,6 +37,8 @@ import {
 import { type PollStatus, startDevicePoll } from './devicePoll'
 
 const TAG = 'device-sign-in'
+// The white square of the QR, in dp. The board draws it at 472, about twice the 960 x 540 dp screen;
+// the app keeps its pre-v3 220 so the QR fits beside the code and under the title (review finding A).
 export const DEVICE_QR_SIZE = 220
 
 type Stage =
@@ -214,7 +217,8 @@ export function DeviceCodeTv({
     return () => sub.remove()
   }, [])
 
-  const muted = [styles.small, { color: c.mutedForeground }]
+  // The board's secondary words (Paper text 2): the scopes line, the expiry and the status.
+  const muted = [styles.small, { color: c.textSecondary }]
   const left = () => {
     switch (stage.kind) {
       case 'starting':
@@ -224,7 +228,7 @@ export function DeviceCodeTv({
         return (
           <>
             <Text style={styles.lead}>{DEVICE_COPY.open}</Text>
-            <Text testID="device-link" variant="heading">
+            <Text testID="device-link" style={styles.link}>
               {a.verificationUri}
             </Text>
             <Text style={styles.lead}>{DEVICE_COPY.enter}</Text>
@@ -270,11 +274,13 @@ export function DeviceCodeTv({
     !((stage.kind === 'start_error' || stage.kind === 'failed') && stage.final)
 
   return (
-    <View style={styles.body}>
-      <View style={styles.columns}>
-        <View style={styles.left}>{left()}</View>
+    <View testID="device-body" style={styles.body}>
+      <View testID="device-columns" style={styles.columns}>
+        <View testID="device-left" style={styles.left}>
+          {left()}
+        </View>
         {stage.kind === 'polling' ? (
-          <View style={styles.right}>
+          <View testID="device-right" style={styles.right}>
             <QrCode
               testID="device-qr"
               value={stage.authorization.verificationUriComplete}
@@ -284,11 +290,11 @@ export function DeviceCodeTv({
           </View>
         ) : null}
       </View>
-      <Text testID="device-scopes" style={muted}>
+      <Text testID="device-scopes" variant="caption" style={muted}>
         {deviceScopesLine(endpoints)}
       </Text>
-      <View style={styles.bottom}>
-        <Text testID="device-expiry" tone="muted" style={styles.expiry}>
+      <View testID="device-bottom" style={styles.bottom}>
+        <Text testID="device-expiry" style={[styles.expiry, { color: c.textSecondary }]}>
           {stage.kind === 'polling'
             ? expiresInText(
                 stage.authorization.receivedAt + stage.authorization.expiresInS * 1000 - clock,
@@ -296,47 +302,62 @@ export function DeviceCodeTv({
             : ''}
         </Text>
         {stage.kind === 'polling' ? (
-          <Text testID="device-status" tone="muted" style={styles.status}>
+          <Text testID="device-status" style={[styles.status, { color: c.textSecondary }]}>
             {stage.status === 'retrying' ? DEVICE_COPY.stillTrying : DEVICE_COPY.waiting}
           </Text>
         ) : null}
-        <View style={styles.actions}>
+        <View testID="device-actions" style={styles.actions}>
           {canRestart ? (
-            <Focusable
+            <TvButton
               // a new element on each stage, so the screen's one preferred focus lands on it
-              key={stage.kind}
+              key={`${stage.kind}-restart`}
               testID="device-restart"
+              label={DEVICE_COPY.restart}
               preferred
               onPress={restart}
-            >
-              <Text style={styles.button}>{DEVICE_COPY.restart}</Text>
-            </Focusable>
+            />
           ) : null}
-          <Focusable
+          <TvButton
+            // remade on each stage too: its preferred focus is read as it is made
+            key={`${stage.kind}-server`}
             testID="device-change-server"
+            label={DEVICE_COPY.changeServer}
             preferred={!canRestart}
             disabled={stage.kind === 'approved'}
+            // while the approval is saved it is the one control: dimmed, it still holds the focus
+            focusableWhenDisabled
             onPress={() => changeServer()}
-          >
-            <Text style={styles.button}>{DEVICE_COPY.changeServer}</Text>
-          </Focusable>
+          />
         </View>
       </View>
     </View>
   )
 }
 
+// The board's colours and spacing (Paper: Code, Live light and Live dark, OpenAlgo TV v3). Monospace
+// is the system's; the board's Geist Mono is not bundled in the app. The board is drawn at about
+// twice the 960 x 540 dp screen, so the words keep their pre-v3 (v0.1.2) sizes, each on a 1.2 line
+// (box.ts): the link at the heading size, the code in the Text code variant (review finding A), the
+// lead, the expiry and the status at the body size and the scopes line at the caption size (review
+// finding 2: at the board's 30 and 24 an https link's two lines ran the screen past its height).
+// The link wraps and is never cut, so it can be read to type. The rows stand 16 dp apart, as before
+// v3, so a wrapped status still leaves the QR its height.
 const styles = StyleSheet.create({
-  body: { flex: 1, justifyContent: 'space-between' },
-  columns: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.xl },
-  left: { flex: 1, gap: spacing.sm },
-  right: { alignItems: 'center' },
-  lead: { fontSize: 20 },
-  code: { letterSpacing: 4, marginTop: spacing.md },
-  small: { fontSize: 16 },
-  bottom: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.md },
-  expiry: { flexShrink: 1 },
-  status: { flex: 1 },
-  actions: { flexDirection: 'row', gap: spacing.md, marginLeft: 'auto' },
-  button: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  body: { flex: 1, justifyContent: 'space-between', gap: 16 },
+  columns: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 64 },
+  left: { flex: 1, flexBasis: 0, gap: 16 },
+  right: { alignItems: 'center', flexShrink: 0 },
+  lead: { fontSize: type.body, lineHeight: lineOf(type.body) },
+  link: {
+    fontFamily: 'monospace',
+    fontSize: type.heading,
+    lineHeight: lineOf(type.heading),
+    fontWeight: '500',
+  },
+  code: { fontFamily: 'monospace', lineHeight: lineOf(type.code), paddingTop: 16 },
+  small: { fontSize: type.caption, lineHeight: lineOf(type.caption) },
+  bottom: { flexDirection: 'row', alignItems: 'center', gap: 32, minHeight: 64 },
+  expiry: { flexShrink: 1, fontSize: type.body, lineHeight: lineOf(type.body) },
+  status: { flex: 1, fontSize: type.body, lineHeight: lineOf(type.body) },
+  actions: { flexDirection: 'row', gap: 32, marginLeft: 'auto' },
 })

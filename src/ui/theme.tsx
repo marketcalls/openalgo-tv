@@ -1,6 +1,6 @@
 import { createContext, type ReactNode, useContext } from 'react'
 import { usePrefs } from '~/core/config/prefs'
-import { type Palette, type TradePalette, tokens } from './tokens'
+import { type Palette, type TradePalette, tokens } from './v3-tokens'
 
 // OpenAlgo TV: dark by default and no system scheme (the TV reports none); the analyzer and
 // status palettes are not copied (docs/shared-from-mobile.md).
@@ -15,25 +15,22 @@ export type Theme = {
   /** The palette for the resolved scheme. */
   c: Colors<Palette>
   trade: Colors<TradePalette>
-  /** The focus ring colour: the palette's strongest contrast with the background. */
-  focus: string
   /**
-   * The ring of a chart pane the remote is inside (task 9a): an accent blue, unlike the focus
-   * ring's black or white, so entering a pane shows.
+   * The focus ring colour, what Focusable draws when no `ringColor` is passed: the v3 accent
+   * (`c.ring`; Live light #c003a0, Live dark #f94ad3), as the OpenAlgo TV v3 boards draw every
+   * focus ring, so every focusable shows the same ring. It is 3:1 or more against the canvas,
+   * surface, raised and overlay grounds of its look. A chart pane the remote is inside keeps the
+   * same colour in a wider ring (6 dp against 3 dp, `ENTERED_RING` in PaneOverlay).
    */
-  entered: string
+  focus: string
 }
-
-/** The entered pane's ring, by scheme: a blue that reads on the chart's own background. */
-const ENTERED = { dark: '#3b82f6', light: '#2563eb' } as const
 
 export function buildTheme(scheme: Scheme): Theme {
   return {
     scheme,
     c: tokens[scheme],
     trade: tokens.trade[scheme],
-    focus: tokens[scheme].primary,
-    entered: ENTERED[scheme],
+    focus: tokens[scheme].ring,
   }
 }
 

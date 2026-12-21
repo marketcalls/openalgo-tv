@@ -19,7 +19,7 @@ import {
   NATIVE_KEY,
 } from '~/dom/bridge/protocol'
 import { createDomClient } from '~/dom/web/client'
-import { tokens } from '~/ui/tokens'
+import { tokens } from '~/ui/v3-tokens'
 import { sessionCalendarOf } from './calendars'
 import { createChartFeeds } from './feeds'
 import { ensureInterval, pickInterval, widgetIntervals } from './intervals'
@@ -103,20 +103,20 @@ describe('intervals', () => {
 })
 
 describe('theme', () => {
-  test('BUY is green and SELL red in both schemes', () => {
+  test('BUY is blue and SELL orange in both schemes (v3)', () => {
     for (const scheme of ['dark', 'light'] as const) {
       const theme = chartTheme(scheme)
       const base = scheme === 'dark' ? darkTheme : lightTheme
       const trade = tokens.trade[scheme]
       expect(theme).toMatchObject({
-        buy: '#00a63e',
-        upColor: '#00a63e',
-        wickUpColor: '#00a63e',
-        lastPriceUp: '#00a63e',
-        sell: '#e7000b',
-        downColor: '#e7000b',
-        wickDownColor: '#e7000b',
-        lastPriceDown: '#e7000b',
+        buy: trade.buy,
+        upColor: trade.buy,
+        wickUpColor: trade.buy,
+        lastPriceUp: trade.buy,
+        sell: trade.sell,
+        downColor: trade.sell,
+        wickDownColor: trade.sell,
+        lastPriceDown: trade.sell,
         profit: trade.profit,
         loss: trade.loss,
         background: tokens[scheme].background,
@@ -127,8 +127,8 @@ describe('theme', () => {
       expect(theme.crosshair).toBe(base.crosshair)
       expect(theme.lineColor).toBe(base.lineColor)
     }
-    expect(tokens.trade.dark.buy).toBe('#00a63e')
-    expect(tokens.trade.light.sell).toBe('#e7000b')
+    expect(tokens.trade.dark.buy).toBe('#5ea1ff')
+    expect(tokens.trade.light.sell).toBe('#c14900')
   })
 })
 
