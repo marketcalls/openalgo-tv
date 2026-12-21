@@ -101,7 +101,8 @@ export default function DeviceRoute() {
   )
 }
 
-// The error line is the loss colour on the board's type: 24 over 32, medium weight.
+// The error line is the loss colour at the app's body size, 20 over 24, medium weight, as the
+// notice screens' errors (the board's 24 over 32 is drawn at about twice the TV's dp).
 const styles = StyleSheet.create({
-  problem: { fontSize: 24, lineHeight: 32, fontWeight: '500', marginBottom: 8 },
+  problem: { fontSize: 20, lineHeight: 24, fontWeight: '500', marginBottom: 8 },
 })

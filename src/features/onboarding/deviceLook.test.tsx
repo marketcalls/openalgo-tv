@@ -345,6 +345,15 @@ describe('the device code screen fits the 960 x 540 dp screen', () => {
     expect(screen.getByTestId('device-restart')).toBeTruthy()
   }
 
+  test("the save-failed line is the app's body size, 20 over 24, medium, as the notice screens' errors", async () => {
+    await showFullest()
+    expect(StyleSheet.flatten(screen.getByTestId('device-error').props.style)).toMatchObject({
+      fontSize: 20,
+      lineHeight: 24,
+      fontWeight: '500',
+    })
+  })
+
   test('the long link is never cut: it wraps, whole, onto as many lines as it takes', async () => {
     await showFullest()
     const link = screen.getByTestId('device-link')
