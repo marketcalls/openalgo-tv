@@ -11,11 +11,14 @@
 // hint line's size, but the price.
 // - Not focusable, and nothing in it is: Buy and Sell are words for the totals, never a control
 //   (charting only; design 2). The remote never stops here.
-// - Task 6b: every word and number is at least 4.5:1 on the panel in light and dark. The v3 look
-//   (Paper "Watchlist / Live light" and "Live dark", TvDepthPanel): labels and the head are text 2,
-//   figures are text, a bid price is buy and an ask price is sell, the bars are the buy and sell
+// - Task 6b: every word and number is at least 4.5:1 against the fill behind it in light and dark:
+//   the panel, or a level bar's tint. The v3 look (Paper "Watchlist / Live light" and "Live dark",
+//   TvDepthPanel): labels and the head are text 2, figures are text, the bars are the buy and sell
 //   soft tints, the ratio track is the line colour, and the change is profit or loss (trade
-//   colours from v3-tokens). The panel's edge is the v3 outline role, so it reads on the canvas.
+//   colours from v3-tokens). A level's price and quantity are text over its bar, as before the
+//   restyle (review finding H): the board's sell price on the light sell tint is 4.23:1 at 16 sp,
+//   and the largest level's tint covers its whole half; the tint carries the side's colour. The
+//   panel's edge is the v3 outline role, so it reads on the canvas.
 //   A level's bid price and ask price are 16 dp apart, and its quantity is levelQty, which always
 //   fits beside the price.
 // - With no symbol: its frame alone while the lists load and before the first rest, or the frame
@@ -232,8 +235,8 @@ export const DepthPanel = memo(function DepthPanel({ item, idle }: Props) {
               <View>
                 {LEVELS.map((i) => (
                   <View key={i} testID={`wl-depth-level-${i}`} style={styles.level}>
-                    <Side side="bid" i={i} row={rows.bids[i]} colour={trade.buy} />
-                    <Side side="ask" i={i} row={rows.asks[i]} colour={trade.sell} />
+                    <Side side="bid" i={i} row={rows.bids[i]} />
+                    <Side side="ask" i={i} row={rows.asks[i]} />
                   </View>
                 ))}
               </View>
@@ -358,32 +361,23 @@ function Cell({
 
 /**
  * One side of a level: a bid reads quantity then price towards the middle, an ask price then
- * quantity away from it; its bar grows from the middle, in the side's trade colour. A level the
+ * quantity away from it; its bar grows from the middle, in the side's soft tint. A level the
  * book does not have (or a book still on its way) is an empty place.
  */
-function Side({
-  side,
-  i,
-  row,
-  colour,
-}: {
-  side: 'bid' | 'ask'
-  i: number
-  row: LadderRow | undefined
-  colour: string
-}) {
+function Side({ side, i, row }: { side: 'bid' | 'ask'; i: number; row: LadderRow | undefined }) {
   const { c, scheme } = useTheme()
   if (row === undefined) return <View style={styles.half} />
   const roles = tokens.roles[scheme]
-  // the bar is the side's soft tint; the price carries the side's colour, the quantity is text 2
+  // the bar is the side's soft tint; the price and the quantity over it are text, at least 4.5:1
+  // on the tint and on the panel in light and dark (review finding H)
   const tint = side === 'bid' ? roles.buySoft : roles.sellSoft
   const qty = (
-    <Cell testID={`wl-depth-${side}-qty-${i}`} colour={c.textSecondary}>
+    <Cell testID={`wl-depth-${side}-qty-${i}`} colour={c.cardForeground}>
       {levelQty(row.quantity)}
     </Cell>
   )
   const price = (
-    <Cell testID={`wl-depth-${side}-price-${i}`} colour={colour}>
+    <Cell testID={`wl-depth-${side}-price-${i}`} colour={c.cardForeground}>
       {fmtPrice(row.price)}
     </Cell>
   )

@@ -41,6 +41,7 @@ import type { Route, ScriptedReply, ScriptedRequest } from '../../../test/helper
 import { AUTH_OK, type FakeSocket } from '../../../test/helpers/fakeSocket'
 import { type FakeWatchlists, fakeWatchlists } from '../../../test/helpers/fakeWatchlists'
 import { seedSignedIn } from '../../../test/helpers/signedIn'
+import { textWidth } from '../../../test/helpers/textWidth'
 import { DEPTH_COPY, tabsHint, WATCHLIST_COPY, WATCHLIST_HINT } from './copy'
 import { DEPTH_MIDDLE, depthHalf, watchlistLayout } from './layout'
 import * as model from './model'
@@ -2002,7 +2003,7 @@ describe('the depth panel follows the resting focus (Milestone 3, task 6; Review
 
 describe('the depth panel reads from 3 m (Milestone 3, task 6b)', () => {
   test.each(['light', 'dark'] as const)(
-    'in %s every word and number on the panel is at least 4.5:1 against it, in every state: a fall, a rise, an index, the closed line, the circuit and the frame',
+    'in %s every word and number on the panel is at least 4.5:1 against the fill behind it (the panel, or the tint of a level bar), in every state: a fall, a rise, an index, the closed line, the circuit and the frame',
     async (scheme) => {
       const c = tokens[scheme]
       jest.setSystemTime(SATURDAY)
@@ -2016,6 +2017,42 @@ describe('the depth panel reads from 3 m (Milestone 3, task 6b)', () => {
       await depthTick(HDFCBANK, { ...HDFC_TICK, upper_circuit: 1927, lower_circuit: 1577 })
       await pass(300)
       const seen: string[] = []
+      const half = depthHalf(watchlistLayout().panelInner.width)
+      /** The level figures measured against their bar's tint, by testID. */
+      const onTint: string[] = []
+      /**
+       * The fills behind a text (review finding H on the v3 restyle): the panel, but a level's price
+       * and quantity sit in its half, over the bar where the bar reaches. Measured from the middle,
+       * the half puts the price at [0, w] and the quantity at [half - w, half]; the bar, the side's
+       * soft tint, spans [0, share x half] and the line's ink top to bottom (1 dp in from the row's
+       * edges). A figure the bar reaches is over the tint; one the bar does not cover whole is over
+       * the panel too, and is measured against both.
+       */
+      const behind = (n: ReturnType<typeof screen.getByTestId>, words: string): string[] => {
+        const m = /^wl-depth-(bid|ask)-(qty|price)-(\d)$/.exec(String(n.props.testID ?? ''))
+        if (m === null) return [c.card]
+        const [id, side, kind, i] = m
+        // the bar grows from the middle, and the half sets the price there, the quantity outside
+        const bar = flat(`wl-depth-${side}bar-${i}`)
+        expect(side === 'bid' ? bar.right : bar.left).toBe(0)
+        expect(flat(`wl-depth-${side}-${i}`).justifyContent).toBe('space-between')
+        const order = screen
+          .getByTestId(`wl-depth-${side}-${i}`)
+          .queryAll((t) => t.type === 'Text')
+          .map((t) => String(t.props.testID))
+        const cells = [`wl-depth-${side}-qty-${i}`, `wl-depth-${side}-price-${i}`]
+        expect(order).toEqual(side === 'bid' ? cells : [...cells].reverse())
+        const reach = (Number.parseFloat(String(bar.width)) / 100) * half
+        const w = textWidth(words, StyleSheet.flatten(n.props.style).fontSize as number)
+        const [from, to] = kind === 'price' ? [0, w] : [half - w, half]
+        const fills: string[] = []
+        if (reach > from) {
+          fills.push(bar.backgroundColor as string)
+          onTint.push(id)
+        }
+        if (to > reach) fills.push(c.card)
+        return fills
+      }
       const reads = (root: string) => {
         const panel = screen.getByTestId(root)
         expect(StyleSheet.flatten(panel.props.style).backgroundColor).toBe(c.card)
@@ -2025,13 +2062,16 @@ describe('the depth panel reads from 3 m (Milestone 3, task 6b)', () => {
           const color = StyleSheet.flatten(n.props.style).color as string
           const words = textOf(n)
           seen.push(words)
-          const ratio = Math.round(contrast(color, c.card) * 100) / 100
-          expect({ words, color, ratio, reads: ratio >= 4.5 }).toEqual({
-            words,
-            color,
-            ratio,
-            reads: true,
-          })
+          for (const fill of behind(n, words)) {
+            const ratio = Math.round(contrast(color, fill) * 100) / 100
+            expect({ words, color, fill, ratio, reads: ratio >= 4.5 }).toEqual({
+              words,
+              color,
+              fill,
+              ratio,
+              reads: true,
+            })
+          }
         }
       }
       // HDFCBANK falls: the closed line, the book, the totals, the stats and the circuit
@@ -2039,6 +2079,15 @@ describe('the depth panel reads from 3 m (Milestone 3, task 6b)', () => {
       expect(has('wl-depth-circuit')).toBe(true)
       expect(flat('wl-depth-change').color).toBe(tokens.trade[scheme].loss)
       reads('wl-depth')
+      // the largest level's bar is its whole half (bids 100 to 500, asks 400 to 80, one scale for
+      // the panel): its quantity was measured on the buy tint, and every price on its side's tint
+      expect(flat('wl-depth-bidbar-4').width).toBe('100%')
+      for (const id of [
+        'wl-depth-bid-qty-4',
+        ...[0, 1, 2, 3, 4].flatMap((i) => [`wl-depth-bid-price-${i}`, `wl-depth-ask-price-${i}`]),
+      ]) {
+        expect(onTint).toContain(id)
+      }
       // RELIANCE rises
       await focusOn(tileId(RELIANCE))
       await pass(300)
@@ -2076,6 +2125,9 @@ describe('the depth panel reads from 3 m (Milestone 3, task 6b)', () => {
 // The depth panel's literal colours, read from the Paper board "Watchlist / Live dark" and
 // "Watchlist / Live light" (file OpenAlgo TV v3, TvDepthPanel instances; get_computed_styles).
 // The edge is the v3 outline role, kept over the board's hairline so the frame reads on the canvas.
+// A level's price and quantity are text over the bar's tint, as before the restyle (review finding
+// H): the board's ask price, sell on the light sell tint, is 4.23:1 at 16 sp. The bars keep the
+// board's buy and sell tints.
 const DEPTH_PAPER = {
   light: {
     surface: '#ffffff',
@@ -2140,10 +2192,10 @@ describe('the depth panel is the v3 board, in Live light and Live dark (TvDepthP
         header: p.text,
         price: p.text,
         updated: p.text2,
-        bidQty: p.text2,
-        bidPrice: p.buy,
-        askPrice: p.sell,
-        askQty: p.text2,
+        bidQty: p.text,
+        bidPrice: p.text,
+        askPrice: p.text,
+        askQty: p.text,
         headQty: p.text2,
         bidBar: p.buySoft,
         askBar: p.sellSoft,
