@@ -17,9 +17,11 @@
 // notes are as short, and say that the GitHub APK and the Play install update each other (one
 // release key) and that nothing changes on the TV or the server. 0.2.0 is every screen in the
 // OpenAlgo v3 design with nothing else changed: its notes say so, say what differs from the design,
-// and install over 0.1.2, 0.1.1 and 0.1.0 with no new sign-in. The 0.1.0, 0.1.1 and 0.1.2 notes
-// stay as they were tagged; the 0.1.0 notes hold the Setup a first install follows (FIRST_NOTES), which
-// the README and the later notes link.
+// and install over 0.1.2, 0.1.1 and 0.1.0 with no new sign-in. 0.2.1 is one fix to 0.2.0, candles in
+// green and red again as the v3 design draws them: its notes are as short as 0.1.1's, link the 0.2.0
+// notes at their tag, and install over 0.2.0, 0.1.2, 0.1.1 and 0.1.0 with no new sign-in. The
+// 0.1.0, 0.1.1, 0.1.2 and 0.2.0 notes stay as they were tagged; the 0.1.0 notes hold the Setup a
+// first install follows (FIRST_NOTES), which the README and the later notes link.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -54,6 +56,11 @@ const FIXES_NOTES_URL = `https://github.com/marketcalls/openalgo-tv/blob/v${FIXE
 const PLAY_VERSION = '0.1.2'
 const PLAY_APK = releaseApkName(PLAY_VERSION)
 const PLAY_NOTES = join('docs', 'releases', `v${PLAY_VERSION}.md`)
+/** 0.2.0's notes, as tagged: every screen in the OpenAlgo v3 design, which 0.2.1's app keeps. */
+const V3_VERSION = '0.2.0'
+const V3_APK = releaseApkName(V3_VERSION)
+const V3_NOTES = join('docs', 'releases', `v${V3_VERSION}.md`)
+const V3_NOTES_URL = `https://github.com/marketcalls/openalgo-tv/blob/v${V3_VERSION}/docs/releases/v${V3_VERSION}.md`
 const DESIGN = join('docs', 'superpowers', 'specs', '2026-11-30-openalgo-tv-design.md')
 
 /** A Markdown file's `## <heading>` section, up to the next `## ` heading. */
@@ -85,7 +92,7 @@ function assertInOrder(text, needles, what) {
 }
 
 test('the notes hold no placeholder, and say the APK SHA-256 is on the release page', () => {
-  for (const version of [VERSION, PLAY_VERSION, FIXES_VERSION, FIRST_VERSION]) {
+  for (const version of [VERSION, V3_VERSION, PLAY_VERSION, FIXES_VERSION, FIRST_VERSION]) {
     const notes = read('docs', 'releases', `v${version}.md`)
     const apk = releaseApkName(version)
     assert.doesNotMatch(notes, /filled in|placeholder/i)
@@ -223,17 +230,17 @@ test("the 0.1.2 notes: 0.1.1's app now also on Google Play, the APK and the Play
 })
 
 test('the 0.2.0 notes: every screen in the v3 design, nothing else changes, an install over 0.1.2, 0.1.1 or 0.1.0', () => {
-  const notes = read(NOTES)
+  const notes = read(V3_NOTES)
   assert.match(
     notes,
-    new RegExp(`^This is \\*\\*OpenAlgo TV ${VERSION.replaceAll('.', '\\.')}\\*\\*`),
+    new RegExp(`^This is \\*\\*OpenAlgo TV ${V3_VERSION.replaceAll('.', '\\.')}\\*\\*`),
   )
   const intro = flat(notes.split('\n## ')[0])
   assert.match(intro, /OpenAlgo v3 design/)
   assert.match(intro, /0\.1\.2's/, "what the app does is 0.1.2's")
   assert.match(intro, /stays signed in, with no new code/)
   assert.match(intro, /chart changes, its theme and its \*\*Grid lines\*\* choice/)
-  const whats = flat(section(notes, `What's in ${VERSION}`))
+  const whats = flat(section(notes, `What's in ${V3_VERSION}`))
   assert.match(whats, /Buy is blue and sell is orange/)
   assert.match(whats, /Profit stays green and loss red/)
   assert.match(whats, /One focus ring/)
@@ -246,6 +253,61 @@ test('the 0.2.0 notes: every screen in the v3 design, nothing else changes, an i
   const over = section(
     notes,
     `Installing over ${PLAY_VERSION}, ${FIXES_VERSION} or ${FIRST_VERSION}`,
+  )
+  assert.match(flat(over), /no new sign-in/)
+  assert.match(flat(over), /stays signed in/)
+  assertInOrder(
+    flat(over),
+    [
+      `\`${V3_APK}\``,
+      '`adb connect <tv-ip>:5555`',
+      'Allow debugging?',
+      `\`adb -s <tv-ip>:5555 install -r ${V3_APK}\``,
+      'Success',
+      `\`node scripts/install-tv.mjs <tv-ip> ${V3_APK}\``,
+    ],
+    V3_NOTES,
+  )
+  assert.match(flat(over), /Play Store/)
+  assert.ok(notes.includes(`(${FIRST_NOTES_URL}#setup)`), "a first install links 0.1.0's Setup")
+  assert.ok(notes.includes(`(${FIRST_NOTES_URL}#coming-from-a-ci-build)`))
+  assert.match(flat(notes), /-debugkey\.apk/)
+  assert.match(flat(notes), /INSTALL_FAILED_UPDATE_INCOMPATIBLE/)
+  assert.ok(flat(notes).includes(`\`${V3_APK}\` in place of \`${FIRST_APK}\``))
+  const testing = flat(section(notes, 'Testing behind this release'))
+  assert.match(testing, /failed first/)
+  assert.match(testing, /version code 4/)
+  // the Play install's certificate is the APK's
+  assert.match(flat(section(notes, 'Verify')), /Google Play/)
+  assert.doesNotMatch(notes, /\n## Setup\n/)
+})
+
+test('the 0.2.1 notes: candles in green and red again, nothing else changes, an install over 0.2.0, 0.1.2, 0.1.1 or 0.1.0', () => {
+  const notes = read(NOTES)
+  assert.match(
+    notes,
+    new RegExp(`^This is \\*\\*OpenAlgo TV ${VERSION.replaceAll('.', '\\.')}\\*\\*`),
+  )
+  const intro = flat(notes.split('\n## ')[0])
+  assert.match(intro, /candles rise in green and fall in red again/)
+  assert.match(intro, /OpenAlgo v3 design/)
+  // 0.2.0's changes are told by its notes, linked at their tag
+  assert.ok(notes.includes(`(${V3_NOTES_URL})`), 'the 0.2.0 notes, at their tag')
+  assert.match(intro, /stays signed in, with no new code/)
+  assert.match(intro, /chart changes, its theme and its \*\*Grid lines\*\* choice/)
+  // the v3 boards draw candles in profit and loss, and only the trade layer in buy and sell
+  const whats = flat(section(notes, `What's in ${VERSION}`))
+  assert.match(whats, /\*\*Candles rise in green and fall in red again\.\*\*/)
+  assert.match(whats, /candles, their wicks and the last-price tag/)
+  assert.match(whats, /profit green/)
+  assert.match(whats, /loss red/)
+  assert.match(whats, /0\.2\.0 drew them in the buy blue and the sell orange/)
+  assert.match(whats, /Buy is still blue and sell orange/)
+  assert.match(whats, /\*\*Nothing else changes on the TV or the server\.\*\*/)
+  assert.match(whats, /OpenAlgo 2\.0\.3\.7 or later/)
+  const over = section(
+    notes,
+    `Installing over ${V3_VERSION}, ${PLAY_VERSION}, ${FIXES_VERSION} or ${FIRST_VERSION}`,
   )
   assert.match(flat(over), /no new sign-in/)
   assert.match(flat(over), /stays signed in/)
@@ -267,12 +329,17 @@ test('the 0.2.0 notes: every screen in the v3 design, nothing else changes, an i
   assert.match(flat(notes), /-debugkey\.apk/)
   assert.match(flat(notes), /INSTALL_FAILED_UPDATE_INCOMPATIBLE/)
   assert.ok(flat(notes).includes(`\`${APK}\` in place of \`${FIRST_APK}\``))
+  // the fix's tests failed on 0.2.0's chart; CI's two jobs, and no e2e job, as for 0.2.0
   const testing = flat(section(notes, 'Testing behind this release'))
-  assert.match(testing, /failed first/)
-  assert.match(testing, /version code 4/)
+  assert.match(testing, /failed on 0\.2\.0's chart/)
+  assert.match(testing, /Checks and Android TV APK/)
+  assert.match(testing, /no e2e job/)
+  assert.match(testing, /version 0\.2\.1 and version code 5/)
   // the Play install's certificate is the APK's
   assert.match(flat(section(notes, 'Verify')), /Google Play/)
+  // short: no Setup and no design differences of its own, to drift from 0.1.0's and 0.2.0's
   assert.doesNotMatch(notes, /\n## Setup\n/)
+  assert.doesNotMatch(notes, /\n## Known differences from the design\n/)
 })
 
 /** Section 12's sh block as a reader pastes it (its indent removed). */
@@ -728,9 +795,10 @@ test('the README says 0.1.0 was the first release and names the latest', () => {
   const status = flat(section(read('README.md'), 'Status'))
   assert.match(status, new RegExp(`${FIRST_VERSION.replaceAll('.', '\\.')} was the first release`))
   assert.match(status, new RegExp(`${VERSION.replaceAll('.', '\\.')} is the latest`))
-  assert.match(status, /installs over 0\.1\.2, 0\.1\.1 and 0\.1\.0 with no new sign-in/)
+  assert.match(status, /installs over 0\.2\.0, 0\.1\.2, 0\.1\.1 and 0\.1\.0 with no new sign-in/)
   assert.match(status, /0\.1\.2 brought the app to Google Play/)
-  assert.match(status, /OpenAlgo v3 design/)
+  assert.match(status, /0\.2\.0 redrew every screen in the OpenAlgo v3 design/)
+  assert.match(status, /candles rise in green and fall in red again/)
   assert.match(status, /as OpenAlgo web's `\/trading` chart does/)
   assert.match(status, /GitHub Releases/)
   assert.doesNotMatch(status, /will be the first release|until then/i)

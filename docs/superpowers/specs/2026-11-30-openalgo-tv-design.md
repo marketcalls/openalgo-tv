@@ -1091,9 +1091,10 @@ Application id `in.openalgo.tv`. The version is `package.json`'s (`app.config.ts
 code 1; 0.1.1 (two fixes from the owner's TV, 3 Dec 2026: new panes follow the Grid lines shown, and Down from the top
 bar returns to the active pane; and the candles built and repaired as OpenAlgo web's /trading does, owner, 3 Dec 2026,
 the phone's code as in its 0.4.0, section 6.1) was version code 2; 0.1.2 (0.1.1's app, now also on Google Play) was
-version code 3; and the current version, 0.2.0 (every screen in the OpenAlgo v3 design, owner, 21 Dec 2026), is
-version code 4, so it installs over each of them with the TV still signed in. CI's APK and AAB
-checks want the package, version and version code the app's config gives (`expo config`), so a release changes them
+version code 3; 0.2.0 (every screen in the OpenAlgo v3 design, owner, 21 Dec 2026) was version code 4; and the current
+version, 0.2.1 (one fix: candles, wicks and the last-price tag in profit green and loss red, as the v3 chart boards
+draw them, 21 Dec 2026), is version code 5, so it installs over each of them with the TV still signed in. CI's APK and
+AAB checks want the package, version and version code the app's config gives (`expo config`), so a release changes them
 in those two files alone (0.1.1's first CI run failed on a check that still named 0.1.0 and version code 1). The notes
 are `docs/releases/v<version>.md`, in the phone's form; 0.1.1's and 0.1.2's are short (what changed, the install over
 the release before, the testing and Verify), and the 0.1.0 notes, as tagged, keep the Setup a first install follows.
