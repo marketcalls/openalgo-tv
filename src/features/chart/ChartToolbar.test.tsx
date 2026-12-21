@@ -74,7 +74,7 @@ describe.each(['dark', 'light'] as const)('%s', (scheme) => {
         expect.objectContaining({
           borderRadius: 8,
           backgroundColor: look.surface,
-          borderWidth: 2,
+          borderWidth: 3,
           borderColor: look.line,
         }),
       ])
@@ -89,7 +89,7 @@ describe.each(['dark', 'light'] as const)('%s', (scheme) => {
     await fireEvent(screen.getByTestId('chart-tool-zoom-in'), 'focus')
     expect(flat(screen.getByTestId('chart-tool-zoom-in'))).toMatchObject({
       backgroundColor: look.raised,
-      borderWidth: 2,
+      borderWidth: 3,
       borderColor: look.accent,
     })
     await fireEvent(screen.getByTestId('chart-tool-zoom-in'), 'blur')

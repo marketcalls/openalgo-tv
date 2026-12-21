@@ -97,7 +97,7 @@ describe.each(['light', 'dark'] as const)('%s look', (scheme) => {
     expect(layout).toMatchObject({
       borderRadius: 8,
       backgroundColor: lit.surface,
-      borderWidth: 2,
+      borderWidth: 3,
       borderColor: lit.border,
     })
     expect(layout.opacity).toBeUndefined()
@@ -124,12 +124,12 @@ describe.each(['light', 'dark'] as const)('%s look', (scheme) => {
     expect(flat(screen.getByTestId('top-layout')).opacity).toBeUndefined()
   })
 
-  test('focused: the ring in the accent colour, 2 dp, and the preferred flag for the focus target', async () => {
+  test('focused: the ring in the accent colour, 3 dp (the standard ring), and the preferred flag for the focus target', async () => {
     await show({ focus: { item: 'layout', n: 1 } })
     expect(screen.getByTestId('top-layout').props.hasTVPreferredFocus).toBe(true)
     await fireEvent(screen.getByTestId('top-layout'), 'focus')
     expect(flat(screen.getByTestId('top-layout'))).toMatchObject({
-      borderWidth: 2,
+      borderWidth: 3,
       borderColor: lit.focusRing,
       backgroundColor: lit.secondary,
     })
