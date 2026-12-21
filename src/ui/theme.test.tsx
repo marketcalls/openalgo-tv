@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react-native'
 import { Text } from 'react-native'
 import { PREFS_DEFAULTS, usePrefs } from '~/core/config/prefs'
 import { buildTheme, resolveScheme, ThemeProvider, useTheme } from './theme'
-import { tokens } from './tokens'
+import { tokens } from './v3-tokens'
 
 beforeEach(() => usePrefs.setState(PREFS_DEFAULTS))
 
@@ -22,11 +22,12 @@ test('the preference resolves directly, with no system scheme', () => {
   expect(resolveScheme('light')).toBe('light')
 })
 
-test('buildTheme carries the scheme palette and the trade colours (BUY green, SELL red)', () => {
+test('buildTheme carries the scheme palette and the trade colours (BUY blue, SELL orange, v3)', () => {
   const t = buildTheme('dark')
   expect(t.c).toBe(tokens.dark)
-  expect(t.trade.buy).toBe('#00a63e')
-  expect(t.trade.sell).toBe('#e7000b')
+  expect(t.trade).toBe(tokens.trade.dark)
+  expect(t.trade.buy).toBe('#5ea1ff')
+  expect(t.trade.sell).toBe('#fe973b')
 })
 
 test('ThemeProvider follows the preference', async () => {

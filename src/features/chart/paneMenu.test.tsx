@@ -9,8 +9,9 @@ import { usePrefs } from '~/core/config/prefs'
 import { type Services, ServicesProvider } from '~/core/services/services'
 import type { GridCommand, PaneInfo, PaneStudy } from '~/dom/bridge/protocol'
 import { buildTheme, ThemeProvider } from '~/ui/theme'
-import { focus as FOCUS, outline, spacing, type as textSize } from '~/ui/tokens'
+import { focus as FOCUS, spacing, type as textSize } from '~/ui/tokens'
 import { CONTENT } from '~/ui/tv/box'
+import { outline } from '~/ui/v3-tokens'
 import { type FakeChartSync, fakeChartSync } from '../../../test/helpers/fakeChartSync'
 import { fakeKeyboard } from '../../../test/helpers/fakeKeyboard'
 import { flexRow, textWidth, textWidthAtMost } from '../../../test/helpers/textWidth'
@@ -747,6 +748,18 @@ test('intervals in plain words', () => {
 /** A view's style, flattened. */
 const look = (id: string) =>
   Object.assign({}, ...[screen.getByTestId(id).props.style].flat(9)) as Record<string, unknown>
+/** The WCAG relative luminance of a #rrggbb colour, and the contrast ratio of two colours. */
+const luminance = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = Number.parseInt(hex.slice(i, i + 2), 16) / 255
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * (r as number) + 0.7152 * (g as number) + 0.0722 * (b as number)
+}
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number]
+  return (hi + 0.05) / (lo + 0.05)
+}
 const openSettings = async (instanceId = 'h1') => {
   await open('indicators')
   await press('pane-menu-settings')
@@ -1485,11 +1498,11 @@ test('OK on Type to find opens the TV keyboard: the box gives the focus to its T
   // Down into the results: the ring goes from the field
   await fireEvent(screen.getByTestId('pane-menu-find-input'), 'blur')
   await focus('pane-menu-study-supertrend')
-  // at rest (task 6b): the ring's place clear, and the thin edge in the outline token inside it,
-  // 3:1 against the card and against the focus ring
+  // at rest (task 6b): the ring's place clear, and the thin edge in the v3 outline (the Paper edge
+  // role) inside it, at least 3:1 against the surface it sits on (WCAG 1.4.11)
   expect(look('pane-menu-find').borderColor).toBe('transparent')
   expect(look('pane-menu-find-edge')).toMatchObject({ borderWidth: 1, borderColor: outline.dark })
-  expect(outline.dark).toBe(c.ring)
+  expect(contrast(outline.dark, c.card)).toBeGreaterThanOrEqual(3)
   expect(lastHint()).toBe(HINT_COPY.submenu)
 })
 

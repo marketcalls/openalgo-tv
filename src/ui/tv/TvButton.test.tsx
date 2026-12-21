@@ -5,7 +5,8 @@ import { fireEvent, render, screen } from '@testing-library/react-native'
 import { Animated, StyleSheet } from 'react-native'
 import { PREFS_DEFAULTS, usePrefs } from '~/core/config/prefs'
 import { ThemeProvider } from '../theme'
-import { densePill, spacing, tokens, type } from '../tokens'
+import { densePill, spacing, type } from '../tokens'
+import { tokens } from '../v3-tokens'
 import { TvButton } from './TvButton'
 
 const flat = (el: { props: { style?: unknown } }) =>

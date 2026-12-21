@@ -10,7 +10,8 @@ import {
 } from 'react-native'
 import { Text } from '../Text'
 import { useTheme } from '../theme'
-import { focus, outline, spacing } from '../tokens'
+import { focus, spacing } from '../tokens'
+import { outline } from '../v3-tokens'
 import { Focusable } from './Focusable'
 
 /**
@@ -274,8 +275,8 @@ const styles = StyleSheet.create({
   /**
    * A framed box's edge at rest, inside the ring's place: thin, a third of the ring, in the
    * `outline` token, 3:1 against the card it sits on (WCAG 1.4.11) and against the focus ring that
-   * replaces it (WCAG 2.4.13), in both themes (#737373: 3.78:1 on the dark card and 3.76:1 against
-   * its focus #e5e5e5; 4.74:1 on white and 3.78:1 against its focus #171717).
+   * replaces it (WCAG 2.4.13), in both themes (v3 edge: #636363 is 3.30:1 on the dark surface and
+   * 5.41:1 against its focus #f3f3f3; #808080 is 3.95:1 on white and 4.85:1 against its focus #0f0f0f).
    */
   edge: {
     position: 'absolute',

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { Animated, StyleSheet, Text } from 'react-native'
-import { tokens } from '../tokens'
+import { tokens } from '../v3-tokens'
 import { Focusable } from './Focusable'
 
 const flat = (el: { props: { style?: unknown } }) => StyleSheet.flatten(el.props.style as never)

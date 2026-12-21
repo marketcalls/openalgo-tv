@@ -1,6 +1,6 @@
 import { createContext, type ReactNode, useContext } from 'react'
 import { usePrefs } from '~/core/config/prefs'
-import { type Palette, type TradePalette, tokens } from './tokens'
+import { type Palette, type TradePalette, tokens } from './v3-tokens'
 
 // OpenAlgo TV: dark by default and no system scheme (the TV reports none); the analyzer and
 // status palettes are not copied (docs/shared-from-mobile.md).

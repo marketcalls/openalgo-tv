@@ -1184,3 +1184,18 @@ Parts, copied into files the TV already had:
 
 The phone needs none of the TV's changes: its manifest is a phone's (no leanback, no LEANBACK_LAUNCHER), its version
 code is the run's `BUILD_NUMBER`, and its two builds need its two Gradle runs.
+
+## The v3 palette (redesign/v3)
+
+The TV uses the same v3 design system as OpenAlgo Mobile v3, so its palette module is the mobile's, copied whole. The
+mobile's copy is not committed yet (its worktree is `/Users/openalgo/openmobile/openalgo-mobile-v3`, branch
+`redesign/v3`, base `3844dab`), so the commit is recorded as the working copy of 21 Dec 2026.
+
+| Mobile path | Mobile commit | TV path | What changed |
+|---|---|---|---|
+| `src/ui/v3-tokens.ts` | working copy, 21 Dec 2026 (on `3844dab`) | `src/ui/v3-tokens.ts` | Copied unchanged. Same keys as `tokens.ts` (`light`, `dark`, `trade`), so the screens read the same names. |
+| `src/ui/v3-tokens.test.ts` | working copy, 21 Dec 2026 (on `3844dab`) | `src/ui/v3-tokens.test.ts` | Copied unchanged. |
+
+The palette's buy is v3 blue and sell v3 orange (owner decision, 21 Dec 2026); profit and loss stay green and red. The
+TV's `src/ui/tokens.ts` is unchanged: its `ladder`, `dayText` and `outline` still derive from the old generated palette,
+so they keep the old values until the owner decides whether they move to the v3 palette.

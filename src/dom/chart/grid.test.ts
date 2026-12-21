@@ -28,7 +28,7 @@ import {
   NATIVE_KEY,
   type PaneInfo,
 } from '~/dom/bridge/protocol'
-import { tokens } from '~/ui/tokens'
+import { tokens } from '~/ui/v3-tokens'
 import { textWidthAtMost } from '../../../test/helpers/textWidth'
 import { isGridCommand } from './commands'
 import GridDom from './GridDom'
@@ -523,7 +523,7 @@ test('a grid whose settings all apply sends no `settingsRefused`', async () => {
   expect(page.info()).not.toHaveProperty('settingsRefused')
 })
 
-test("a pane saved with widget.theme light still draws BUY green and SELL red in the TV's dark scheme", async () => {
+test("a pane saved with widget.theme light still draws BUY blue and SELL orange in the TV's dark scheme", async () => {
   const init = fixtureGridInit()
   const ws = clone(init.workspace) as Obj & { panes: Array<Obj & { settings: Obj }> }
   // the active pane's theme is the one the library would give every chart
@@ -546,12 +546,12 @@ test("a pane saved with widget.theme light still draws BUY green and SELL red in
       }),
     ])
   }
-  expect(trade.buy).toBe('#00a63e')
-  expect(trade.sell).toBe('#e7000b')
+  expect(trade.buy).toBe('#5ea1ff')
+  expect(trade.sell).toBe('#fe973b')
   expect(page.grid().theme()).toBe('dark')
 })
 
-test('a new scheme restyles every cell, BUY green and SELL red in both', async () => {
+test('a new scheme restyles every cell, BUY blue and SELL orange in both', async () => {
   const page = await mountGrid({ scheme: 'dark' })
   page.push(GRID_TOPICS.init, fixtureGridInit() as unknown as JSONValue)
   await waitFor(page.ready)

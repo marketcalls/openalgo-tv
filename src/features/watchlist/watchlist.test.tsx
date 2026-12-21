@@ -33,8 +33,9 @@ import {
 import { pickForChart } from '~/features/chart'
 import { DEFAULT_TIMINGS, IST_OFFSET_MS } from '~/market/chart/calendar'
 import { ThemeProvider } from '~/ui/theme'
-import { dayText, densePill, focus, outline, tokens, type } from '~/ui/tokens'
+import { dayText, densePill, focus, outline, type } from '~/ui/tokens'
 import { windowInset } from '~/ui/tv/WindowedRows'
+import { tokens } from '~/ui/v3-tokens'
 import { expectLog, keepExpectedLogs } from '../../../test/helpers/consoleLogs'
 import type { Route, ScriptedReply, ScriptedRequest } from '../../../test/helpers/fakeFetch'
 import { AUTH_OK, type FakeSocket } from '../../../test/helpers/fakeSocket'
@@ -981,15 +982,17 @@ describe('the snapshot and the ticks (Review Focus 4)', () => {
     expect(text('wl-price-NSE-INFY')).toBe('1,563.25')
   })
 
-  test("a rising tile's edge and change are tokens.trade.dark.profit; a falling one's loss", async () => {
+  // The change is 16 sp text, so it takes dayText (4.5:1 on the card); the edge, a mark, takes
+  // trade.* (CLAUDE.md, the v3 palette's profit and loss).
+  test("a rising tile's edge is trade.dark.profit and its change dayText's; a falling one's loss", async () => {
     await open({ view: web([NIFTY50]) })
     await answered()
     await pass(300)
     const { profit, loss } = tokens.trade.dark
     expect(flat('wl-edge-NSE-RELIANCE').borderColor).toBe(profit)
-    expect(flat('wl-change-NSE-RELIANCE').color).toBe(profit)
+    expect(flat('wl-change-NSE-RELIANCE').color).toBe(dayText.dark.profit)
     expect(flat('wl-edge-NSE-HDFCBANK').borderColor).toBe(loss)
-    expect(flat('wl-change-NSE-HDFCBANK').color).toBe(loss)
+    expect(flat('wl-change-NSE-HDFCBANK').color).toBe(dayText.dark.loss)
   })
 
   // 16 sp change text needs 4.5:1: light's trade green is 3.2:1 on white, so the change is the
@@ -1874,9 +1877,8 @@ describe('the depth panel follows the resting focus (Milestone 3, task 6; Review
       expect(flat(`wl-depth-bidbar-${i}`).backgroundColor).toBe(buy)
       expect(flat(`wl-depth-askbar-${i}`).backgroundColor).toBe(sell)
     }
-    // Buy's share of the ratio bar is green, Sell's red (CLAUDE.md); the words over it are the
-    // foreground, which reads at 16 sp (task 6b: trade.buy on white is 3.2:1, trade.sell on the
-    // dark card 3.8:1)
+    // Buy's share of the ratio bar is blue, Sell's orange (CLAUDE.md, v3); the words over it are
+    // the foreground, which reads at 16 sp on either trade colour in both schemes
     expect(flat('wl-depth-buy-label').color).toBe(tokens.dark.cardForeground)
     expect(flat('wl-depth-sell-label').color).toBe(tokens.dark.cardForeground)
     expect(flat('wl-depth-ratio-buy').backgroundColor).toBe(buy)

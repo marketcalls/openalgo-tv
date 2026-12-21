@@ -3,7 +3,8 @@ import { Animated, StyleSheet, TextInput, TVEventHandler } from 'react-native'
 import { PREFS_DEFAULTS, usePrefs } from '~/core/config/prefs'
 import { fakeKeyboard } from '../../../test/helpers/fakeKeyboard'
 import { buildTheme, ThemeProvider } from '../theme'
-import { focus, outline, tokens } from '../tokens'
+import { focus } from '../tokens'
+import { outline, tokens } from '../v3-tokens'
 import { TvTextField } from './TvTextField'
 
 const flat = (el: { props: { style?: unknown } }) => StyleSheet.flatten(el.props.style as never)
