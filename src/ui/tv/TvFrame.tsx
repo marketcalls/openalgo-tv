@@ -7,21 +7,34 @@ import { lineOf } from './box'
 import { TV_HINT_DEFAULT_TEXT, TvHint } from './TvHint'
 
 /**
+ * The heading title's size: the app's heading size (v0.1.2's), 26 sp on a 32 dp line, tracked
+ * -0.02em as the board's title is. TvFrame's `heading` title, and the reason a notice screen sets
+ * in its body (review finding 1 on the v3 restyle).
+ */
+export const TV_HEADING_TITLE = {
+  fontSize: type.heading,
+  lineHeight: lineOf(type.heading),
+  letterSpacing: -0.52,
+} as const
+
+/**
  * The frame of a TV screen (Paper: TvFrame, Live light and Live dark, OpenAlgo TV v3). It fills the
  * screen inside the safe area (48 dp at the sides, 27 dp top and bottom), then an optional title,
  * the body, and the hint line at the foot. `ground` picks the canvas or the surface colour behind
  * the screen; `title` is empty for none, and `hint` is empty for a screen without one (onboarding).
  * The frame holds no focusable view: the hint only reads the focus, and focus rings and D-pad moves
  * belong to the children. `theme` picks the look; left out, the frame follows the app's theme.
- * `titleSize` is `display` (the board's 48 over 56) unless a screen needs the height: `heading` is
- * the app's heading size, 26 over 32 (the device code screen, review finding A on the v3 restyle:
- * the board is drawn at about twice the 960 x 540 dp screen).
+ * `titleSize` is `heading` unless a screen asks for `display`: `heading` is the app's heading size,
+ * 26 over 32 (v0.1.2's), and `display` the board's 48 over 56. The board is drawn at about twice the
+ * 960 x 540 dp screen, so its sizes are not the app's (review findings A and 1 on the v3 restyle: the
+ * device code and notice screens ran past the content box): a screen gets the board's size only by
+ * asking for it.
  */
 export function TvFrame({
   theme,
   ground = 'canvas',
   title = '',
-  titleSize = 'display',
+  titleSize = 'heading',
   hint = TV_HINT_DEFAULT_TEXT,
   gap = 24,
   children,
@@ -30,7 +43,7 @@ export function TvFrame({
   ground?: 'canvas' | 'surface'
   /** Screen title, empty for none. */
   title?: string
-  /** The title's size (see the note above); `display` when left out. */
+  /** The title's size (see the note above); `heading` when left out. */
   titleSize?: 'display' | 'heading'
   /** The hint line; empty for a screen without one. */
   hint?: string
@@ -77,8 +90,7 @@ const styles = StyleSheet.create({
   },
   title: { fontWeight: '600', flexShrink: 0 },
   display: { fontSize: 48, lineHeight: 56, letterSpacing: -0.96 },
-  // the app's heading size, tracked -0.02em as the board's title is
-  heading: { fontSize: type.heading, lineHeight: lineOf(type.heading), letterSpacing: -0.52 },
+  heading: TV_HEADING_TITLE,
   body: {
     flexGrow: 1,
     flexBasis: 0,

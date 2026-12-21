@@ -1,6 +1,8 @@
 // The TV frame (Paper: TvFrame, OpenAlgo TV v3, fileId 01MAAQMNPXNTXFDDQC797EG2Q9, Foundations):
-// the Live light and Live dark looks. The colours and sizes below are the literal values read from
-// the Paper file, not imports from the tokens, so a token change that moves them is caught here.
+// the Live light and Live dark looks. The colours below are the literal values read from the Paper
+// file, and the sizes are literal too, not imports from the tokens, so a token change that moves
+// them is caught here. The board is drawn at about twice the 960 x 540 dp screen, so the title's
+// sizes are the app's (v0.1.2's heading), not the board's, unless a screen asks for `display`.
 import { render, screen } from '@testing-library/react-native'
 import { StyleSheet, Text } from 'react-native'
 import { PREFS_DEFAULTS, usePrefs } from '~/core/config/prefs'
@@ -36,8 +38,23 @@ describe.each(['light', 'dark'] as const)('Live %s', (scheme) => {
     expect(flat(screen.getByTestId('tv-frame'))).toMatchObject({ backgroundColor: paper.surface })
   })
 
-  test('the title is 48 px semibold on a 56 px line, tracked -0.02em, in the text colour', async () => {
+  // Review finding 1 on the v3 restyle: the board draws at about twice the 960 x 540 dp screen, so
+  // its 48 sp title is not the app's. Left out, the title is the app's heading size, so no screen
+  // picks up a board size by default.
+  test('the title is 26 px semibold on a 32 px line, tracked -0.02em, in the text colour, when no titleSize is given', async () => {
     await render(<TvFrame theme={scheme} title="Watchlist" hint="" />)
+    expect(flat(screen.getByTestId('tv-frame-title'))).toMatchObject({
+      fontSize: 26,
+      lineHeight: 32,
+      fontWeight: '600',
+      letterSpacing: -0.52,
+      color: paper.text,
+      flexShrink: 0,
+    })
+  })
+
+  test('titleSize display: the title is 48 px semibold on a 56 px line, tracked -0.02em, in the text colour', async () => {
+    await render(<TvFrame theme={scheme} title="Watchlist" titleSize="display" hint="" />)
     expect(flat(screen.getByTestId('tv-frame-title'))).toMatchObject({
       fontSize: 48,
       lineHeight: 56,

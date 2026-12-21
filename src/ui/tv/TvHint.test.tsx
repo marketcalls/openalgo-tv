@@ -1,5 +1,6 @@
-// The hint line at the foot of a TV screen (Paper: TvHint). Its colours and sizes are pinned to the
-// Paper file "OpenAlgo TV v3" (01MAAQMNPXNTXFDDQC797EG2Q9, Foundations): Live light and Live dark.
+// The hint line at the foot of a TV screen (Paper: TvHint). Its colours are pinned to the Paper file
+// "OpenAlgo TV v3" (01MAAQMNPXNTXFDDQC797EG2Q9, Foundations): Live light and Live dark. The board is
+// drawn at about twice the 960 x 540 dp screen, so its sizes are the app's caption, not the board's.
 import { render, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { PREFS_DEFAULTS, usePrefs } from '~/core/config/prefs'
@@ -28,12 +29,15 @@ describe.each(['light', 'dark'] as const)('Live %s', (scheme) => {
 
   beforeEach(() => usePrefs.setState({ ...PREFS_DEFAULTS, theme: scheme }))
 
-  test('the line is 32 high, with 24 px words at a 32 px line height in the secondary colour', async () => {
+  // Review finding 1 on the v3 restyle: the board draws at about twice the 960 x 540 dp screen, so
+  // its 24 over 32 hint is not the app's. The hint is the app's caption size, on a line of
+  // ceil(1.2 x size), so no screen picks up a board size from it.
+  test('the line is 20 high, with 16 px words (the caption size) at a 20 px line height in the secondary colour', async () => {
     await show(scheme)
-    expect(flat(screen.getByTestId('tv-hint'))).toMatchObject({ height: 32, flexShrink: 0 })
+    expect(flat(screen.getByTestId('tv-hint'))).toMatchObject({ height: 20, flexShrink: 0 })
     expect(flat(screen.getByTestId('tv-hint-text'))).toMatchObject({
-      fontSize: 24,
-      lineHeight: 32,
+      fontSize: 16,
+      lineHeight: 20,
       color: paper.text2,
     })
   })

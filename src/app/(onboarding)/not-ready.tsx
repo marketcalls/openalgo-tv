@@ -1,8 +1,10 @@
 // The server says device sign-in is off because the server is not ready (its API_KEY_PEPPER is too
 // short): an admin fixes it on the server, then Check again.
-// The look is the v3 Notice board (Paper: "Notice / Live dark" a6O2 and "Notice / Live light" a6PA,
-// OpenAlgo TV v3, 01MAAQMNPXNTXFDDQC797EG2Q9): the reason as a 48 over 56 heading, the fix at 30 over
-// 40, then Check again and Change server, 24 dp above the buttons. The board's TvNoticeScreen
+// The look is the v3 Notice board's colours (Paper: "Notice / Live dark" a6O2 and "Notice / Live
+// light" a6PA, OpenAlgo TV v3, 01MAAQMNPXNTXFDDQC797EG2Q9) at the app's v0.1.2 sizes (the board is
+// drawn at about twice the 960 x 540 dp screen, review finding 1 on the v3 restyle): the reason is
+// TvFrame's heading title (26 over 32), the fix and an error are the body size (20 over 24), then
+// Check again and Change server, 24 dp above the buttons. The board's TvNoticeScreen
 // component is laid out here, as device-off.tsx does; Notice.tsx stays the shared notice of the
 // screens not yet restyled.
 import { Redirect, useRouter } from 'expo-router'
@@ -12,8 +14,10 @@ import { deviceOffText, NOT_READY_COPY } from '~/features/onboarding/copy'
 import { useServerSubmit } from '~/features/onboarding/useServerSubmit'
 import { Text } from '~/ui/Text'
 import { useTheme } from '~/ui/theme'
+import { type } from '~/ui/tokens'
+import { lineOf } from '~/ui/tv/box'
 import { TvButton } from '~/ui/tv/TvButton'
-import { TvFrame } from '~/ui/tv/TvFrame'
+import { TV_HEADING_TITLE, TvFrame } from '~/ui/tv/TvFrame'
 
 export default function NotReadyRoute() {
   const { draft } = useOnboarding()
@@ -25,8 +29,13 @@ export default function NotReadyRoute() {
   const text = deviceOffText({ kind: 'not_ready' }, server.product)
   return (
     <TvFrame ground="canvas" title="" hint="" gap={0}>
-      <View style={styles.notice}>
-        <Text testID="not-ready-reason" accessibilityRole="header" style={styles.reason}>
+      <View testID="not-ready-notice" style={styles.notice}>
+        <Text
+          testID="not-ready-reason"
+          variant="heading"
+          accessibilityRole="header"
+          style={styles.reason}
+        >
           {text.reason}
         </Text>
         <Text testID="not-ready-fix" style={styles.fix}>
@@ -41,7 +50,7 @@ export default function NotReadyRoute() {
             {error}
           </Text>
         ) : null}
-        <View style={styles.actions}>
+        <View testID="not-ready-actions" style={styles.actions}>
           <TvButton
             testID="not-ready-check"
             label={busy ? 'Checking…' : NOT_READY_COPY.check}
@@ -61,13 +70,9 @@ export default function NotReadyRoute() {
 
 const styles = StyleSheet.create({
   notice: { width: '100%', maxWidth: 1440, gap: 24 },
-  reason: {
-    fontSize: 48,
-    lineHeight: 56,
-    fontWeight: '600',
-    letterSpacing: -0.96,
-  },
-  fix: { fontSize: 30, lineHeight: 40 },
-  error: { fontSize: 24, lineHeight: 32, fontWeight: '500' },
+  // the heading Text variant on TvFrame's heading-title line, tracked as the frame's title is
+  reason: TV_HEADING_TITLE,
+  fix: { fontSize: type.body, lineHeight: lineOf(type.body) },
+  error: { fontSize: type.body, lineHeight: lineOf(type.body), fontWeight: '500' },
   actions: { flexDirection: 'row', gap: 16, paddingTop: 24 },
 })

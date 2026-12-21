@@ -1,8 +1,10 @@
 // The update screen's look (Paper: "Notice / Live dark / Update OpenAlgo" a6O0 and "Notice / Live light /
-// Update OpenAlgo" a6P8, OpenAlgo TV v3, 01MAAQMNPXNTXFDDQC797EG2Q9). The literal values are read from the
-// file's computed styles: the canvas, the reason heading (48 over 56, semibold, tracked -0.02em), the fix and
-// the two install lines (30 over 40, the text colour), and the buttons' row (24 dp above the buttons).
-import { act, render, screen } from '@testing-library/react-native'
+// Update OpenAlgo" a6P8, OpenAlgo TV v3, 01MAAQMNPXNTXFDDQC797EG2Q9). The colours are read from the file's
+// computed styles: the canvas, the text and the loss colour. The board is drawn at about twice the
+// 960 x 540 dp screen, so its sizes are not the app's (review finding 1 on the v3 restyle): the reason is
+// the heading title TvFrame draws (26 over 32, semibold, tracked -0.02em), and the fix, the two install
+// lines and the error keep their v0.1.2 body size, 20 over 24. noticeFit.test.tsx measures that it fits.
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import UpdateRoute from '~/app/(onboarding)/update'
 import { asyncStorageKV } from '~/core/config/bindings'
@@ -24,10 +26,12 @@ const PAPER = {
   light: {
     canvas: '#f5f5f5',
     text: '#0f0f0f',
+    loss: '#cd1622',
   },
   dark: {
     canvas: '#040404',
     text: '#f3f3f3',
+    loss: '#ff5e5e',
   },
 } as const
 
@@ -74,23 +78,35 @@ describe.each(['light', 'dark'] as const)('update screen, Live %s', (scheme) => 
     expect(flat(screen.getByTestId('tv-frame')).backgroundColor).toBe(paper.canvas)
   })
 
-  test('the reason is the text colour, 48 over 56, semibold, tracked -0.02em', async () => {
+  test('the reason is the text colour, 26 over 32, semibold, tracked -0.02em (the heading title, as TvFrame draws it)', async () => {
     await renderIt()
     const reason = flat(screen.getByTestId('update-reason'))
     expect(reason.color).toBe(paper.text)
-    expect(reason.fontSize).toBe(48)
-    expect(reason.lineHeight).toBe(56)
+    expect(reason.fontSize).toBe(26)
+    expect(reason.lineHeight).toBe(32)
     expect(reason.fontWeight).toBe('600')
-    expect(reason.letterSpacing).toBe(-0.96)
+    expect(reason.letterSpacing).toBe(-0.52)
   })
 
-  test('the fix and the two install lines are the text colour, 30 over 40', async () => {
+  test('the fix and the two install lines are the text colour, 20 over 24 (the body size)', async () => {
     await renderIt()
     for (const id of ['update-fix', 'update-native', 'update-docker']) {
       const line = flat(screen.getByTestId(id))
       expect(line.color).toBe(paper.text)
-      expect(line.fontSize).toBe(30)
-      expect(line.lineHeight).toBe(40)
+      expect(line.fontSize).toBe(20)
+      expect(line.lineHeight).toBe(24)
     }
+  })
+
+  test('an error after Check again is the loss colour, 20 over 24, medium weight (the body size)', async () => {
+    await renderIt()
+    await fireEvent.press(screen.getByTestId('update-check'))
+    const err = flat(await screen.findByTestId('update-error'))
+    // the submit's last state update (busy off) lands inside this test, not the next one
+    await screen.findByText('Check again')
+    expect(err.color).toBe(paper.loss)
+    expect(err.fontSize).toBe(20)
+    expect(err.lineHeight).toBe(24)
+    expect(err.fontWeight).toBe('500')
   })
 })
