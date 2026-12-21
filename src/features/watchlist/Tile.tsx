@@ -18,9 +18,10 @@ import { LIVE_EVERY_MS, useLiveQuote } from '~/core/realtime/useLive'
 import type { WatchItem } from '~/core/watchlists/contract'
 import { Text } from '~/ui/Text'
 import { useTheme } from '~/ui/theme'
-import { dayText, focus, outline } from '~/ui/tokens'
+import { focus } from '~/ui/tokens'
 import { lineOf } from '~/ui/tv/box'
 import { Focusable } from '~/ui/tv/Focusable'
+import { outline, tokens } from '~/ui/v3-tokens'
 import { RANGE_BAR_HEIGHT, TILE_EDGE, TILE_PADDING, TILE_TEXT } from './layout'
 import { tileModel } from './model'
 
@@ -38,42 +39,39 @@ type Props = {
 }
 
 export const Tile = memo(function Tile({ item, preferred, onFocus, onPress }: Props) {
-  const { c, trade, scheme } = useTheme()
+  const { scheme } = useTheme()
+  const v = tokens.roles[scheme]
+  const trade = tokens.trade[scheme]
   const q = useLiveQuote(item.exchange, item.symbol, 2, LIVE_EVERY_MS)
   const m = useMemo(() => tileModel(item, q, Date.now()), [item, q])
   // decided as it is made, never after (TvButton's rule: a flag turned on later is a requestFocus)
   const [pref] = useState(preferred)
   const id = `${item.exchange}-${item.symbol}`
-  // the edge, a mark, is trade's (3:1); the change, 16 sp text, the day text colour (4.5:1), the
-  // depth panel's for the same rise (final review (d))
+  // the v3 board: the edge takes trade's profit and loss, the change the same colours as text (v3's
+  // profit and loss clear 4.5:1 on the surface in both looks); a tile with no direction yet takes
+  // the Paper edge role for its edge and text2 for its change
   const tone = m.dir > 0 ? trade.profit : m.dir < 0 ? trade.loss : null
-  const words =
-    m.dir > 0 ? dayText[scheme].profit : m.dir < 0 ? dayText[scheme].loss : c.mutedForeground
+  const words = m.dir > 0 ? v.profit : m.dir < 0 ? v.loss : v.text2
   return (
     <Focusable
       testID={`wl-tile-${id}`}
       preferred={pref}
       onFocus={() => onFocus(item)}
       onPress={() => onPress(item)}
-      style={[styles.tile, { backgroundColor: c.card }]}
+      style={[styles.tile, { backgroundColor: v.surface }]}
     >
       <View
         testID={`wl-edge-${id}`}
         style={[styles.edge, { borderColor: tone ?? outline[scheme] }]}
       />
-      <Text
-        testID={`wl-name-${id}`}
-        numberOfLines={1}
-        style={[styles.name, { color: c.cardForeground }]}
-      >
+      <Text testID={`wl-name-${id}`} numberOfLines={1} style={[styles.name, { color: v.text }]}>
         {m.name}
       </Text>
       <Text
         testID={`wl-detail-${id}`}
         variant="caption"
-        tone="muted"
         numberOfLines={1}
-        style={styles.detail}
+        style={[styles.detail, { color: v.text2 }]}
       >
         {m.detail}
       </Text>
@@ -81,7 +79,7 @@ export const Tile = memo(function Tile({ item, preferred, onFocus, onPress }: Pr
         testID={`wl-price-${id}`}
         variant="heading"
         numberOfLines={1}
-        style={[styles.price, { color: c.cardForeground }]}
+        style={[styles.price, { color: v.text }]}
       >
         {m.price}
       </Text>
@@ -99,7 +97,7 @@ export const Tile = memo(function Tile({ item, preferred, onFocus, onPress }: Pr
             testID={`wl-mark-${id}`}
             style={[
               styles.mark,
-              { left: `${Math.round(m.mark * 1000) / 10}%`, backgroundColor: c.foreground },
+              { left: `${Math.round(m.mark * 1000) / 10}%`, backgroundColor: v.text },
             ]}
           />
         )}
@@ -113,9 +111,10 @@ export const Tile = memo(function Tile({ item, preferred, onFocus, onPress }: Pr
  * a spinner), seen in light and dark.
  */
 export function TileFrame({ testID }: { testID: string }) {
-  const { c, scheme } = useTheme()
+  const { scheme } = useTheme()
+  const v = tokens.roles[scheme]
   return (
-    <View testID={testID} style={[styles.tile, styles.frame, { backgroundColor: c.card }]}>
+    <View testID={testID} style={[styles.tile, styles.frame, { backgroundColor: v.surface }]}>
       <View testID={`${testID}-edge`} style={[styles.edge, { borderColor: outline[scheme] }]} />
     </View>
   )
@@ -141,12 +140,12 @@ const styles = StyleSheet.create({
     borderRadius: TILE_RADIUS - focus.ringWidth,
   },
   frame: { borderWidth: focus.ringWidth, borderColor: 'transparent' },
-  name: { fontSize: TILE_TEXT.name, lineHeight: lineOf(TILE_TEXT.name), fontWeight: '700' },
+  name: { fontSize: TILE_TEXT.name, lineHeight: lineOf(TILE_TEXT.name), fontWeight: '600' },
   detail: { fontSize: TILE_TEXT.detail, lineHeight: lineOf(TILE_TEXT.detail) },
   price: {
     fontSize: TILE_TEXT.price,
     lineHeight: lineOf(TILE_TEXT.price),
-    fontWeight: '600',
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   change: {

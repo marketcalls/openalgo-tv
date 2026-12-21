@@ -23,6 +23,9 @@ import { Focusable } from './Focusable'
  * `dense` is the dense pill (`densePill`: 36 dp high, caption words, 8 dp at the sides) for a row
  * of many, such as the watchlist's list tabs (Milestone 3, task 4); `selected` marks the one shown
  * among them: bold words and the stronger `ring` edge at rest, under the focus ring when focused.
+ * `ground` is the ground the pill sits on, as the v3 Paper TvButton has it: on `surface` (the
+ * default, the app's rest fill) the pill fills with `secondary`; on `canvas` it fills with the
+ * palette's `card` (the v3 surface) at rest and `secondary` when focused, as the board's tabs do.
  */
 export function TvButton({
   label,
@@ -36,6 +39,7 @@ export function TvButton({
   compact = false,
   dense = false,
   selected = false,
+  ground = 'surface',
   nextFocusUp,
   nextFocusDown,
   ref,
@@ -51,6 +55,8 @@ export function TvButton({
   compact?: boolean
   dense?: boolean
   selected?: boolean
+  /** The ground the pill sits on (see the note above); `surface` when left out. */
+  ground?: 'canvas' | 'surface'
   /** The native tag of the view Up goes to (Focusable). */
   nextFocusUp?: number
   /** The native tag of the view Down goes to (Focusable). */
@@ -85,7 +91,8 @@ export function TvButton({
         styles.pill,
         compact ? styles.compact : null,
         dense ? styles.dense : null,
-        { backgroundColor: c.secondary },
+        // on the canvas the pill is the surface at rest and the raised ground when focused (Paper)
+        { backgroundColor: ground === 'canvas' && !focused ? c.card : c.secondary },
         shrink ? styles.shrink : null,
         disabled ? styles.disabled : null,
       ]}

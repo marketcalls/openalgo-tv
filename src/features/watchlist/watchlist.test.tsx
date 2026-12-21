@@ -33,9 +33,9 @@ import {
 import { pickForChart } from '~/features/chart'
 import { DEFAULT_TIMINGS, IST_OFFSET_MS } from '~/market/chart/calendar'
 import { ThemeProvider } from '~/ui/theme'
-import { dayText, densePill, focus, outline, type } from '~/ui/tokens'
+import { densePill, focus, type } from '~/ui/tokens'
 import { windowInset } from '~/ui/tv/WindowedRows'
-import { tokens } from '~/ui/v3-tokens'
+import { outline, tokens } from '~/ui/v3-tokens'
 import { expectLog, keepExpectedLogs } from '../../../test/helpers/consoleLogs'
 import type { Route, ScriptedReply, ScriptedRequest } from '../../../test/helpers/fakeFetch'
 import { AUTH_OK, type FakeSocket } from '../../../test/helpers/fakeSocket'
@@ -982,29 +982,91 @@ describe('the snapshot and the ticks (Review Focus 4)', () => {
     expect(text('wl-price-NSE-INFY')).toBe('1,563.25')
   })
 
-  // The change is 16 sp text, so it takes dayText (4.5:1 on the card); the edge, a mark, takes
-  // trade.* (CLAUDE.md, the v3 palette's profit and loss).
-  test("a rising tile's edge is trade.dark.profit and its change dayText's; a falling one's loss", async () => {
+  // The change is 16 sp text in the v3 profit and loss (4.5:1 on the surface); the edge, a mark,
+  // takes trade.* (CLAUDE.md, the v3 palette's profit and loss).
+  test("a rising tile's edge is trade.dark.profit and its change roles.dark.profit; a falling one's loss", async () => {
     await open({ view: web([NIFTY50]) })
     await answered()
     await pass(300)
     const { profit, loss } = tokens.trade.dark
     expect(flat('wl-edge-NSE-RELIANCE').borderColor).toBe(profit)
-    expect(flat('wl-change-NSE-RELIANCE').color).toBe(dayText.dark.profit)
+    expect(flat('wl-change-NSE-RELIANCE').color).toBe(tokens.roles.dark.profit)
     expect(flat('wl-edge-NSE-HDFCBANK').borderColor).toBe(loss)
-    expect(flat('wl-change-NSE-HDFCBANK').color).toBe(dayText.dark.loss)
+    expect(flat('wl-change-NSE-HDFCBANK').color).toBe(tokens.roles.dark.loss)
   })
 
   // 16 sp change text needs 4.5:1: light's trade green is 3.2:1 on white, so the change is the
   // day text colour the depth panel uses (one green for one rise); the edge, a mark, keeps trade.*
   // (final review (d)).
-  test("light: a rising tile's change is dayText's profit, its edge trade's", async () => {
+  test("light: a rising tile's change is roles.light.profit, its edge trade's", async () => {
     await open({ view: web([NIFTY50]), theme: 'light' })
     await answered()
     await pass(300)
-    expect(flat('wl-change-NSE-RELIANCE').color).toBe(dayText.light.profit)
+    expect(flat('wl-change-NSE-RELIANCE').color).toBe(tokens.roles.light.profit)
     expect(flat('wl-edge-NSE-RELIANCE').borderColor).toBe(tokens.trade.light.profit)
-    expect(flat('wl-change-NSE-HDFCBANK').color).toBe(dayText.light.loss)
+    expect(flat('wl-change-NSE-HDFCBANK').color).toBe(tokens.roles.light.loss)
+  })
+
+  // The Paper board 'Watchlist / Live light' and 'Watchlist / Live dark' (file OpenAlgo TV v3, page
+  // Pa8), read with get_jsx_component on the TvTile component (CaEH) and get_computed_styles: the
+  // tile's surface, name and price in text, detail in text2, the day's range track in edge, the
+  // mark in text, and the rise and fall in profit and loss (the neutral edge is pinned with the
+  // loading tiles below, which have no direction yet).
+  test('the Live light and Live dark tile literals: surface, name, price, detail, edge, track, mark, rise and fall', async () => {
+    const pinned = {
+      light: {
+        surface: '#ffffff',
+        text: '#0f0f0f',
+        text2: '#525252',
+        edge: '#808080',
+        profit: '#007a34',
+        loss: '#cd1622',
+      },
+      dark: {
+        surface: '#0a0a0a',
+        text: '#f3f3f3',
+        text2: '#ababab',
+        edge: '#636363',
+        profit: '#3ddf7d',
+        loss: '#ff5e5e',
+      },
+    } as const
+    for (const scheme of ['light', 'dark'] as const) {
+      const p = pinned[scheme]
+      await open({ view: web([NIFTY50]), theme: scheme })
+      await answered()
+      await pass(300)
+      const id = 'NSE-RELIANCE'
+      const drop = 'NSE-HDFCBANK'
+      const look = {
+        surface: flat(tileId(RELIANCE)).backgroundColor,
+        name: flat(`wl-name-${id}`).color,
+        price: flat(`wl-price-${id}`).color,
+        detail: flat(`wl-detail-${id}`).color,
+        track: flat(`wl-bar-${id}`).backgroundColor,
+        mark: flat(`wl-mark-${id}`).backgroundColor,
+        rise: flat(`wl-change-${id}`).color,
+        riseEdge: flat(`wl-edge-${id}`).borderColor,
+        fall: flat(`wl-change-${drop}`).color,
+        fallEdge: flat(`wl-edge-${drop}`).borderColor,
+      }
+      expect({ scheme, look }).toEqual({
+        scheme,
+        look: {
+          surface: p.surface,
+          name: p.text,
+          price: p.text,
+          detail: p.text2,
+          track: p.edge,
+          mark: p.text,
+          rise: p.profit,
+          riseEdge: p.profit,
+          fall: p.loss,
+          fallEdge: p.loss,
+        },
+      })
+      await cleanup()
+    }
   })
 
   test("a tile's resting edge is thin (design 5.2), so the focused tile's 3 dp ring stands out (5.0.3): the ring's place is clear at rest", async () => {
@@ -1792,7 +1854,7 @@ describe('the depth panel follows the resting focus (Milestone 3, task 6; Review
       fontWeight: '700',
       color: tokens.dark.cardForeground,
     })
-    expect(flat('wl-depth-change').color).toBe(dayText.dark.loss)
+    expect(flat('wl-depth-change').color).toBe(tokens.trade.dark.loss)
     // a tick: the tile and the panel move together, once the window ends
     await tick(HDFCBANK, { ltp: 1760 })
     await pass(250)
@@ -1800,7 +1862,7 @@ describe('the depth panel follows the resting focus (Milestone 3, task 6; Review
     expect(text('wl-depth-change')).toBe('+10.00 (+0.57%)')
     expect(text('wl-price-NSE-HDFCBANK')).toBe('1,760.00')
     expect(text('wl-change-NSE-HDFCBANK')).toBe('+10.00 (+0.57%)')
-    expect(flat('wl-depth-change').color).toBe(dayText.dark.profit)
+    expect(flat('wl-depth-change').color).toBe(tokens.trade.dark.profit)
     // an index: its price and change too
     await cleanup()
     if (services) disposeServices(services)
@@ -1809,7 +1871,7 @@ describe('the depth panel follows the resting focus (Milestone 3, task 6; Review
     await pass(300)
     expect(text('wl-depth-price')).toBe('24,112.95')
     expect(text('wl-depth-change')).toBe(text('wl-change-NSE_INDEX-NIFTY'))
-    expect(flat('wl-depth-change').color).toBe(dayText.dark.profit)
+    expect(flat('wl-depth-change').color).toBe(tokens.trade.dark.profit)
   })
 
   test("a level's bid price and ask price are at least 16 dp apart, so they never read as one run of digits; each half is half the rest; a quantity of any size shows as at most two figures and its unit (task 6b)", async () => {
@@ -1867,20 +1929,19 @@ describe('the depth panel follows the resting focus (Milestone 3, task 6; Review
     expect(depthAcquired).toEqual([{ exchange: 'NSE', symbol: 'HDFCBANK', mode: 3, depth: 5 }])
   })
 
-  test('bid bars are trade.buy, ask bars trade.sell', async () => {
+  test('bid bars are the buy soft tint, ask bars the sell soft tint; the Buy and Sell words are text 2; the ratio bar is blue and orange', async () => {
     await open({ view: web([HDFC_FIRST]) })
     await pass(300)
     await depthTick(HDFCBANK, HDFC_TICK)
     await pass(300)
     const { buy, sell } = tokens.trade.dark
     for (const i of [0, 1, 2, 3, 4]) {
-      expect(flat(`wl-depth-bidbar-${i}`).backgroundColor).toBe(buy)
-      expect(flat(`wl-depth-askbar-${i}`).backgroundColor).toBe(sell)
+      expect(flat(`wl-depth-bidbar-${i}`).backgroundColor).toBe(tokens.roles.dark.buySoft)
+      expect(flat(`wl-depth-askbar-${i}`).backgroundColor).toBe(tokens.roles.dark.sellSoft)
     }
-    // Buy's share of the ratio bar is blue, Sell's orange (CLAUDE.md, v3); the words over it are
-    // the foreground, which reads at 16 sp on either trade colour in both schemes
-    expect(flat('wl-depth-buy-label').color).toBe(tokens.dark.cardForeground)
-    expect(flat('wl-depth-sell-label').color).toBe(tokens.dark.cardForeground)
+    // Buy's share of the ratio bar is blue, Sell's orange (CLAUDE.md, v3)
+    expect(flat('wl-depth-buy-label').color).toBe(tokens.dark.textSecondary)
+    expect(flat('wl-depth-sell-label').color).toBe(tokens.dark.textSecondary)
     expect(flat('wl-depth-ratio-buy').backgroundColor).toBe(buy)
     expect(flat('wl-depth-ratio-sell').backgroundColor).toBe(sell)
   })
@@ -1976,7 +2037,7 @@ describe('the depth panel reads from 3 m (Milestone 3, task 6b)', () => {
       // HDFCBANK falls: the closed line, the book, the totals, the stats and the circuit
       expect(text('wl-depth-line')).toBe('Market closed')
       expect(has('wl-depth-circuit')).toBe(true)
-      expect(flat('wl-depth-change').color).toBe(dayText[scheme].loss)
+      expect(flat('wl-depth-change').color).toBe(tokens.trade[scheme].loss)
       reads('wl-depth')
       // RELIANCE rises
       await focusOn(tileId(RELIANCE))
@@ -1984,7 +2045,7 @@ describe('the depth panel reads from 3 m (Milestone 3, task 6b)', () => {
       await pass(2_000)
       await answered()
       expect(text('wl-depth-header')).toBe('RELIANCE NSE')
-      expect(flat('wl-depth-change').color).toBe(dayText[scheme].profit)
+      expect(flat('wl-depth-change').color).toBe(tokens.trade[scheme].profit)
       reads('wl-depth')
       // an index: its sentence in the levels' place
       await focusOn(tileId(NIFTY))
@@ -2005,9 +2066,93 @@ describe('the depth panel reads from 3 m (Milestone 3, task 6b)', () => {
         expect(seen).toContain(words)
       }
       // the day's colours as text: 4.5:1 in both themes (light's trade green is 3.2:1 on white)
-      for (const tone of [dayText[scheme].profit, dayText[scheme].loss]) {
+      for (const tone of [tokens.trade[scheme].profit, tokens.trade[scheme].loss]) {
         expect(contrast(tone, c.card)).toBeGreaterThanOrEqual(4.5)
       }
+    },
+  )
+})
+
+// The depth panel's literal colours, read from the Paper board "Watchlist / Live dark" and
+// "Watchlist / Live light" (file OpenAlgo TV v3, TvDepthPanel instances; get_computed_styles).
+// The edge is the v3 outline role, kept over the board's hairline so the frame reads on the canvas.
+const DEPTH_PAPER = {
+  light: {
+    surface: '#ffffff',
+    edge: '#808080',
+    line: '#e3e3e3',
+    text: '#0f0f0f',
+    text2: '#525252',
+    profit: '#007a34',
+    loss: '#cd1622',
+    buy: '#1957d2',
+    sell: '#c14900',
+    buySoft: '#e4efff',
+    sellSoft: '#ffe9d5',
+  },
+  dark: {
+    surface: '#0a0a0a',
+    edge: '#636363',
+    line: '#1e1e1e',
+    text: '#f3f3f3',
+    text2: '#ababab',
+    profit: '#3ddf7d',
+    loss: '#ff5e5e',
+    buy: '#5ea1ff',
+    sell: '#fe973b',
+    buySoft: '#0e2648',
+    sellSoft: '#412308',
+  },
+} as const
+
+describe('the depth panel is the v3 board, in Live light and Live dark (TvDepthPanel)', () => {
+  test.each(['light', 'dark'] as const)(
+    'in %s the panel, its words, its levels, bars, totals and change carry the board literals',
+    async (scheme) => {
+      const p = DEPTH_PAPER[scheme]
+      await open({ view: web([HDFC_FIRST]), theme: scheme })
+      await answered()
+      await pass(300)
+      expect({
+        panel: flat('wl-depth').backgroundColor,
+        edge: flat('wl-depth').borderColor,
+        change: flat('wl-depth-change').color,
+      }).toEqual({ panel: p.surface, edge: p.edge, change: p.loss })
+      await depthTick(HDFCBANK, HDFC_TICK)
+      await pass(300)
+      expect({
+        header: flat('wl-depth-header').color,
+        price: flat('wl-depth-price').color,
+        updated: flat('wl-depth-updated').color,
+        bidQty: flat('wl-depth-bid-qty-0').color,
+        bidPrice: flat('wl-depth-bid-price-0').color,
+        askPrice: flat('wl-depth-ask-price-0').color,
+        askQty: flat('wl-depth-ask-qty-0').color,
+        headQty: flat('wl-depth-head-qty-bid').color,
+        bidBar: flat('wl-depth-bidbar-0').backgroundColor,
+        askBar: flat('wl-depth-askbar-0').backgroundColor,
+        ratio: flat('wl-depth-ratio').backgroundColor,
+        ratioBuy: flat('wl-depth-ratio-buy').backgroundColor,
+        ratioSell: flat('wl-depth-ratio-sell').backgroundColor,
+        buyLabel: flat('wl-depth-buy-label').color,
+        sellLabel: flat('wl-depth-sell-label').color,
+      }).toEqual({
+        header: p.text,
+        price: p.text,
+        updated: p.text2,
+        bidQty: p.text2,
+        bidPrice: p.buy,
+        askPrice: p.sell,
+        askQty: p.text2,
+        headQty: p.text2,
+        bidBar: p.buySoft,
+        askBar: p.sellSoft,
+        ratio: p.line,
+        ratioBuy: p.buy,
+        ratioSell: p.sell,
+        buyLabel: p.text2,
+        sellLabel: p.text2,
+      })
     },
   )
 })
@@ -2366,6 +2511,37 @@ describe("carried from task 4's review (Milestone 3, task 6)", () => {
     // List 0 (8 to 148) starts before the window: scrolled in with its grow at the left
     await focusOn('wl-tab-l0')
     expect(scrollTo).toHaveBeenLastCalledWith({ x: 8 - grow, animated: true })
+  })
+
+  test('the Live light and Live dark boards: the canvas, the text2 words (the line, the hint, a tile detail) and the tile surface are the Paper literals', async () => {
+    // Pinned to the Paper file "OpenAlgo TV v3", Watchlist page: the boards a6RW (light) and a6R8
+    // (dark), read with get_computed_styles (the screen root's canvas, the line and hint text, a
+    // tile's detail and surface). If the design changes, change both.
+    const pinned = {
+      light: { canvas: '#f5f5f5', text2: '#525252', surface: '#ffffff' },
+      dark: { canvas: '#040404', text2: '#ababab', surface: '#0a0a0a' },
+    } as const
+    for (const scheme of ['light', 'dark'] as const) {
+      await open({ view: web([NIFTY50]), theme: scheme })
+      const look = {
+        canvas: flat('screen').backgroundColor,
+        line: flat('wl-line').color,
+        hint: flat('wl-hint').color,
+        detail: flat('wl-detail-NSE-RELIANCE').color,
+        tile: flat(tileId(RELIANCE)).backgroundColor,
+      }
+      expect({ scheme, look }).toEqual({
+        scheme,
+        look: {
+          canvas: pinned[scheme].canvas,
+          line: pinned[scheme].text2,
+          hint: pinned[scheme].text2,
+          detail: pinned[scheme].text2,
+          tile: pinned[scheme].surface,
+        },
+      })
+      await cleanup()
+    }
   })
 
   test('in the light theme the loading tile frames, the panel and a tile with no change yet are visible: each edge is a token at least 3:1 against the background, in light and dark', async () => {

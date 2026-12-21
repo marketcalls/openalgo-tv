@@ -11,11 +11,13 @@
 // hint line's size, but the price.
 // - Not focusable, and nothing in it is: Buy and Sell are words for the totals, never a control
 //   (charting only; design 2). The remote never stops here.
-// - Task 6b: every word and number is the foreground or the muted foreground, at least 4.5:1 on the
-//   panel in light and dark; the trade colours are the bars' and the ratio bar's (trade.buy on
-//   white and trade.sell on the dark card are under 4.5:1 as 16 sp text). The change is the day's
-//   text colour (dayText). A level's bid price and ask price are 16 dp apart, and its quantity is
-//   levelQty, which always fits beside the price.
+// - Task 6b: every word and number is at least 4.5:1 on the panel in light and dark. The v3 look
+//   (Paper "Watchlist / Live light" and "Live dark", TvDepthPanel): labels and the head are text 2,
+//   figures are text, a bid price is buy and an ask price is sell, the bars are the buy and sell
+//   soft tints, the ratio track is the line colour, and the change is profit or loss (trade
+//   colours from v3-tokens). The panel's edge is the v3 outline role, so it reads on the canvas.
+//   A level's bid price and ask price are 16 dp apart, and its quantity is levelQty, which always
+//   fits beside the price.
 // - With no symbol: its frame alone while the lists load and before the first rest, or the frame
 //   and a sentence that says what to do (the focus on the tabs; an empty list says how to fill it).
 //   Never a blank space: the frame's edge reads in light and dark (task 4's review).
@@ -25,7 +27,7 @@ import type { WatchItem } from '~/core/watchlists/contract'
 import { fmtPrice, fmtQty } from '~/ui/format'
 import { Text } from '~/ui/Text'
 import { useTheme } from '~/ui/theme'
-import { dayText, outline } from '~/ui/tokens'
+import { outline, tokens } from '~/ui/v3-tokens'
 import { DEPTH_COPY } from './copy'
 import {
   buyShare,
@@ -57,8 +59,6 @@ import { useDepthPanel } from './useDepthPanel'
 
 /** A side of a level row: its quantity at the outer edge, its price at the middle. */
 const HALF_W = depthHalf(watchlistLayout().panelInner.width)
-/** A quantity bar's fill: the trade colour, light enough that the words on it stay readable. */
-const BAR_OPACITY = 0.3
 const LEVELS = Array.from({ length: DEPTH_LEVELS }, (_, i) => i)
 const NO_ROWS = { bids: [] as LadderRow[], asks: [] as LadderRow[] }
 
@@ -83,6 +83,7 @@ type Props = {
 /** `memo`'d: the screen re-renders it only when the rested symbol or the idle state changes. */
 export const DepthPanel = memo(function DepthPanel({ item, idle }: Props) {
   const { c, trade, scheme } = useTheme()
+  const roles = tokens.roles[scheme]
   const d = useDepthPanel(item)
   const rows = useMemo(
     () => (d.book === null ? NO_ROWS : ladderRows(d.book, DEPTH_LEVELS)),
@@ -114,7 +115,7 @@ export const DepthPanel = memo(function DepthPanel({ item, idle }: Props) {
   const index = d.line === 'index'
   const { name, detail } = nameOf(item, Date.now())
   const { change, dir } = dayChange(q)
-  const tone = dir > 0 ? dayText[scheme].profit : dir < 0 ? dayText[scheme].loss : c.mutedForeground
+  const tone = dir > 0 ? trade.profit : dir < 0 ? trade.loss : c.mutedForeground
   const sentence = d.line === null ? null : SENTENCE[d.line]
   const updatedAt = d.at ?? q?.ts ?? null
   const share = buyShare(q?.totalBuyQty, q?.totalSellQty)
@@ -170,9 +171,8 @@ export const DepthPanel = memo(function DepthPanel({ item, idle }: Props) {
           <Text
             testID="wl-depth-line"
             variant="caption"
-            tone="muted"
             numberOfLines={1}
-            style={styles.grow}
+            style={[styles.grow, { color: c.cardForeground }]}
           >
             {sentence}
           </Text>
@@ -180,7 +180,12 @@ export const DepthPanel = memo(function DepthPanel({ item, idle }: Props) {
           <View style={styles.grow} />
         )}
         {updatedAt === null ? null : (
-          <Text testID="wl-depth-updated" variant="caption" tone="muted" numberOfLines={1}>
+          <Text
+            testID="wl-depth-updated"
+            variant="caption"
+            numberOfLines={1}
+            style={{ color: c.textSecondary }}
+          >
             {DEPTH_COPY.updated(updatedAt)}
           </Text>
         )}
@@ -235,15 +240,16 @@ export const DepthPanel = memo(function DepthPanel({ item, idle }: Props) {
             )}
             <View testID="wl-depth-totals" style={styles.totalsLine}>
               <Text testID="wl-depth-buy" variant="caption" numberOfLines={1} style={styles.number}>
-                <Text testID="wl-depth-buy-label" variant="caption">
+                <Text
+                  testID="wl-depth-buy-label"
+                  variant="caption"
+                  style={{ color: c.textSecondary }}
+                >
                   {DEPTH_COPY.buy}
                 </Text>
                 {` ${levelQty(q?.totalBuyQty)}`}
               </Text>
-              <View
-                testID="wl-depth-ratio"
-                style={[styles.ratio, { backgroundColor: outline[scheme] }]}
-              >
+              <View testID="wl-depth-ratio" style={[styles.ratio, { backgroundColor: roles.line }]}>
                 {share === null ? null : (
                   <>
                     <View
@@ -263,7 +269,11 @@ export const DepthPanel = memo(function DepthPanel({ item, idle }: Props) {
                 numberOfLines={1}
                 style={styles.number}
               >
-                <Text testID="wl-depth-sell-label" variant="caption">
+                <Text
+                  testID="wl-depth-sell-label"
+                  variant="caption"
+                  style={{ color: c.textSecondary }}
+                >
                   {DEPTH_COPY.sell}
                 </Text>
                 {` ${levelQty(q?.totalSellQty)}`}
@@ -277,7 +287,11 @@ export const DepthPanel = memo(function DepthPanel({ item, idle }: Props) {
           <View key={cells[0]?.[0]} style={styles.statsRow}>
             {cells.map(([id, label, value]) => (
               <View key={id} style={styles.stat}>
-                <Text variant="caption" tone="muted" numberOfLines={1} style={styles.line}>
+                <Text
+                  variant="caption"
+                  numberOfLines={1}
+                  style={[styles.line, { color: c.textSecondary }]}
+                >
                   {label}
                 </Text>
                 <Text
@@ -295,7 +309,7 @@ export const DepthPanel = memo(function DepthPanel({ item, idle }: Props) {
       </View>
       {circuit === null ? null : (
         <Text testID="wl-depth-circuit" variant="caption" numberOfLines={1} style={styles.number}>
-          <Text variant="caption" tone="muted">
+          <Text variant="caption" style={{ color: c.textSecondary }}>
             {DEPTH_COPY.circuit}
           </Text>
           {` ${circuit}`}
@@ -307,17 +321,36 @@ export const DepthPanel = memo(function DepthPanel({ item, idle }: Props) {
 
 /** A word of the head over the levels, muted, at its natural width (the half puts it at its edge). */
 function HeadWord({ testID, children }: { testID: string; children: string }) {
+  const { c } = useTheme()
   return (
-    <Text testID={testID} variant="caption" tone="muted" numberOfLines={1} style={styles.line}>
+    <Text
+      testID={testID}
+      variant="caption"
+      numberOfLines={1}
+      style={[styles.line, { color: c.textSecondary }]}
+    >
       {children}
     </Text>
   )
 }
 
 /** A number in a level's half, at its natural width: the half puts it at its edge. */
-function Cell({ testID, children }: { testID: string; children: ReactNode }) {
+function Cell({
+  testID,
+  colour,
+  children,
+}: {
+  testID: string
+  colour: string
+  children: ReactNode
+}) {
   return (
-    <Text testID={testID} variant="caption" numberOfLines={1} style={[styles.line, styles.number]}>
+    <Text
+      testID={testID}
+      variant="caption"
+      numberOfLines={1}
+      style={[styles.line, styles.number, { color: colour }]}
+    >
       {children}
     </Text>
   )
@@ -339,9 +372,21 @@ function Side({
   row: LadderRow | undefined
   colour: string
 }) {
+  const { c, scheme } = useTheme()
   if (row === undefined) return <View style={styles.half} />
-  const qty = <Cell testID={`wl-depth-${side}-qty-${i}`}>{levelQty(row.quantity)}</Cell>
-  const price = <Cell testID={`wl-depth-${side}-price-${i}`}>{fmtPrice(row.price)}</Cell>
+  const roles = tokens.roles[scheme]
+  // the bar is the side's soft tint; the price carries the side's colour, the quantity is text 2
+  const tint = side === 'bid' ? roles.buySoft : roles.sellSoft
+  const qty = (
+    <Cell testID={`wl-depth-${side}-qty-${i}`} colour={c.textSecondary}>
+      {levelQty(row.quantity)}
+    </Cell>
+  )
+  const price = (
+    <Cell testID={`wl-depth-${side}-price-${i}`} colour={colour}>
+      {fmtPrice(row.price)}
+    </Cell>
+  )
   return (
     <View testID={`wl-depth-${side}-${i}`} style={styles.half}>
       <View
@@ -349,7 +394,7 @@ function Side({
         style={[
           styles.bar,
           side === 'bid' ? styles.fromMiddleLeft : styles.fromMiddleRight,
-          { width: `${Math.round(row.share * 1000) / 10}%`, backgroundColor: colour },
+          { width: `${Math.round(row.share * 1000) / 10}%`, backgroundColor: tint },
         ]}
       />
       {side === 'bid' ? qty : price}
@@ -421,7 +466,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: DEPTH_COLUMN_GAP,
   },
-  bar: { position: 'absolute', top: 1, bottom: 1, opacity: BAR_OPACITY, borderRadius: 3 },
+  bar: { position: 'absolute', top: 1, bottom: 1, borderRadius: 3 },
   fromMiddleLeft: { right: 0 },
   fromMiddleRight: { left: 0 },
   line: { lineHeight: DEPTH_ROWS.header },
