@@ -443,10 +443,18 @@ describe('the chart (the landing screen)', () => {
       expect(mockPush).toHaveBeenCalledWith('/optionchain?exchange=NSE_INDEX&symbol=NIFTY')
       expect(await screen.findByTestId('oc-screen')).toBeTruthy()
       expect(screen.getByTestId('oc-underlying')).toBeTruthy()
-      const leg = await screen.findByTestId('oc-ce-24550', {}, { timeout: 5_000 })
-      // OK on the ATM call: back to the chart, which puts it in the active pane
-      await fireEvent.press(leg)
-      expect(mockBack).toHaveBeenCalledTimes(1)
+      await screen.findByTestId('oc-ce-24550', {}, { timeout: 5_000 })
+      // OK on the ATM call: back to the chart, which puts it in the active pane. The leg as the
+      // screen shows it at each try: RNTL drops a press without a word on an element that has
+      // since unmounted, which a loaded CI runner hit (mockBack 0 calls, main 15 Dec and PR #9).
+      // The screen's own once-only guard still holds Back to one call.
+      await waitFor(async () => {
+        if (mockBack.mock.calls.length === 0) {
+          await fireEvent.press(screen.getByTestId('oc-ce-24550'))
+        }
+        expect(mockBack).toHaveBeenCalledTimes(1)
+      })
+      expect(mockReplace).not.toHaveBeenCalled()
       await waitFor(() => expect(screen.queryByTestId('oc-screen')).toBeNull())
       const inst = { exchange: 'NFO', symbol: 'NIFTY02DEC2624550CE' }
       await waitFor(() =>
