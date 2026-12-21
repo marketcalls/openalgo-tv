@@ -290,7 +290,7 @@ export function DeviceCodeTv({
           </View>
         ) : null}
       </View>
-      <Text testID="device-scopes" style={muted}>
+      <Text testID="device-scopes" variant="caption" style={muted}>
         {deviceScopesLine(endpoints)}
       </Text>
       <View testID="device-bottom" style={styles.bottom}>
@@ -334,17 +334,20 @@ export function DeviceCodeTv({
   )
 }
 
-// The board's type and spacing (Paper: Code, Live light and Live dark, OpenAlgo TV v3). Monospace is
-// the system's; the board's Geist Mono is not bundled in the app. The board is drawn at about twice
-// the 960 x 540 dp screen, so the link and the code keep their pre-v3 sizes (review finding A): the
-// link at the heading size, the code in the Text code variant, each on a 1.2 line (box.ts). The rows
-// stand 16 dp apart, as before v3, so a three-line status still leaves the QR its height.
+// The board's colours and spacing (Paper: Code, Live light and Live dark, OpenAlgo TV v3). Monospace
+// is the system's; the board's Geist Mono is not bundled in the app. The board is drawn at about
+// twice the 960 x 540 dp screen, so the words keep their pre-v3 (v0.1.2) sizes, each on a 1.2 line
+// (box.ts): the link at the heading size, the code in the Text code variant (review finding A), the
+// lead, the expiry and the status at the body size and the scopes line at the caption size (review
+// finding 2: at the board's 30 and 24 an https link's two lines ran the screen past its height).
+// The link wraps and is never cut, so it can be read to type. The rows stand 16 dp apart, as before
+// v3, so a wrapped status still leaves the QR its height.
 const styles = StyleSheet.create({
   body: { flex: 1, justifyContent: 'space-between', gap: 16 },
   columns: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 64 },
   left: { flex: 1, flexBasis: 0, gap: 16 },
   right: { alignItems: 'center', flexShrink: 0 },
-  lead: { fontSize: 30, lineHeight: 40 },
+  lead: { fontSize: type.body, lineHeight: lineOf(type.body) },
   link: {
     fontFamily: 'monospace',
     fontSize: type.heading,
@@ -352,9 +355,9 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   code: { fontFamily: 'monospace', lineHeight: lineOf(type.code), paddingTop: 16 },
-  small: { fontSize: 24, lineHeight: 32 },
+  small: { fontSize: type.caption, lineHeight: lineOf(type.caption) },
   bottom: { flexDirection: 'row', alignItems: 'center', gap: 32, minHeight: 64 },
-  expiry: { flexShrink: 1, fontSize: 24, lineHeight: 32 },
-  status: { flex: 1, fontSize: 24, lineHeight: 32 },
+  expiry: { flexShrink: 1, fontSize: type.body, lineHeight: lineOf(type.body) },
+  status: { flex: 1, fontSize: type.body, lineHeight: lineOf(type.body) },
   actions: { flexDirection: 'row', gap: 32, marginLeft: 'auto' },
 })

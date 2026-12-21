@@ -2,8 +2,9 @@
 // TV v3, 01MAAQMNPXNTXFDDQC797EG2Q9). The colours are the literal values read from the file's
 // computed styles: the canvas, the title, the lead and link and code, the secondary line, the two
 // pills and the focus ring. The board is drawn at about twice the 960 x 540 dp screen, so its sizes
-// are not the app's (review finding A on the v3 restyle): the title, the link, the code and the QR
-// keep their pre-v3 sizes (v0.1.2), and the tests at the foot measure that the screen fits.
+// are not the app's (review findings A and 2 on the v3 restyle): the title, the lead, the link, the
+// code, the QR and the small lines keep their pre-v3 sizes (v0.1.2), and the tests at the foot
+// measure that the screen fits.
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import DeviceRoute from '~/app/(onboarding)/device'
@@ -59,24 +60,49 @@ const PAPER = {
 } as const
 
 const ORIGIN = 'http://192.168.1.6:5000'
-const ENDPOINTS: DeviceEndpoints = {
-  origin: ORIGIN,
-  authorization: `${ORIGIN}/oauth/device/code`,
-  token: `${ORIGIN}/oauth/device/token`,
-  revocation: `${ORIGIN}/oauth/device/revoke`,
-  verification: `${ORIGIN}/device`,
-  scopes: ['read:market', 'read:charts'],
-  websocket: { url: null, reachableFromNetwork: true },
+// A server on an https domain (review finding 2 on the v3 restyle): its approval link is 66
+// characters, two lines in the code's column at the link's size, where the home network's 30 take one
+const LONG_ORIGIN = 'https://openalgo-trading-server-mumbai.example-domain.co.in'
+const LONG_LINK = `${LONG_ORIGIN}/device`
+// Every code is XXXX-XXXX (groupedCode); W is the widest letter of its alphabet
+const WIDEST_CODE = 'WWWW-WWWW'
+
+/** The device sign-in a server at `origin` offers, and the onboarding draft that reached it. */
+function draftAt(origin: string): Draft {
+  const endpoints: DeviceEndpoints = {
+    origin,
+    authorization: `${origin}/oauth/device/code`,
+    token: `${origin}/oauth/device/token`,
+    revocation: `${origin}/oauth/device/revoke`,
+    verification: `${origin}/device`,
+    scopes: ['read:market', 'read:charts'],
+    websocket: { url: null, reachableFromNetwork: true },
+  }
+  const on: DeviceAvailability = { kind: 'on', endpoints }
+  return {
+    server: {
+      url: origin,
+      host: origin.replace(/^https?:\/\//, ''),
+      availability: on,
+      product: 'web',
+      version: '2.0.3.7',
+    },
+  }
 }
-const on: DeviceAvailability = { kind: 'on', endpoints: ENDPOINTS }
-const DRAFT: Draft = {
-  server: {
-    url: ORIGIN,
-    host: '192.168.1.6:5000',
-    availability: on,
-    product: 'web',
-    version: '2.0.3.7',
-  },
+
+/** Every code `kit` is given is the widest one, its QR link to match. */
+function widestCodes(kit: DeviceKit) {
+  const start = kit.start.bind(kit)
+  jest.spyOn(kit, 'start').mockImplementation(async (e, o) => {
+    const r = await start(e, o)
+    if (r.kind !== 'ok') return r
+    const a = r.authorization
+    const complete = `${a.verificationUri}?user_code=${WIDEST_CODE}`
+    return {
+      ...r,
+      authorization: { ...a, userCode: WIDEST_CODE, verificationUriComplete: complete },
+    }
+  })
 }
 
 beforeEach(() => {
@@ -89,10 +115,13 @@ afterEach(() => {
   jest.restoreAllMocks()
 })
 
-/** The device code screen in a theme, its code shown; `before` changes the kit first. */
-async function renderDevice(scheme: Scheme, before?: (kit: DeviceKit) => void) {
+/**
+ * The device code screen in a theme, its code shown, for a server at `origin` (the home network's
+ * unless given); `before` changes the kit first.
+ */
+async function renderDevice(scheme: Scheme, before?: (kit: DeviceKit) => void, origin = ORIGIN) {
   usePrefs.setState({ ...PREFS_DEFAULTS, theme: scheme })
-  const fake = fakeDeviceAuth({ origin: ORIGIN })
+  const fake = fakeDeviceAuth({ origin })
   const kit = createDeviceKit({
     fetch: fake.fetch,
     secureKV: memoryKV(),
@@ -114,7 +143,7 @@ async function renderDevice(scheme: Scheme, before?: (kit: DeviceKit) => void) {
   await render(
     <ThemeProvider>
       <DeviceKitContext.Provider value={kit}>
-        <OnboardingProvider deps={deps} initial={DRAFT}>
+        <OnboardingProvider deps={deps} initial={draftAt(origin)}>
           <DeviceRoute />
         </OnboardingProvider>
       </DeviceKitContext.Provider>
@@ -141,12 +170,14 @@ describe.each(['light', 'dark'] as const)('device code screen, Live %s', (scheme
     expect(title.fontWeight).toBe('600')
   })
 
-  test('the lead and the approval link are the text colour; the link is 26 over 32, medium, monospace', async () => {
+  test('the lead and the approval link are the text colour; the lead is the body size (20 over 24, its pre-v3 size), the link 26 over 32, medium, monospace', async () => {
     await renderIt()
-    const lead = flat(screen.getByText('On your phone or computer, open'))
-    expect(lead.color).toBe(paper.text)
-    expect(lead.fontSize).toBe(30)
-    expect(lead.lineHeight).toBe(40)
+    for (const words of [DEVICE_COPY.open, DEVICE_COPY.enter]) {
+      const lead = flat(screen.getByText(words))
+      expect(lead.color).toBe(paper.text)
+      expect(lead.fontSize).toBe(20)
+      expect(lead.lineHeight).toBe(24)
+    }
     const link = flat(screen.getByTestId('device-link'))
     expect(link.color).toBe(paper.text)
     expect(link.fontSize).toBe(26)
@@ -173,17 +204,20 @@ describe.each(['light', 'dark'] as const)('device code screen, Live %s', (scheme
     expect(qr.height).toBe(220)
   })
 
-  test('the scopes line, the expiry and the status are the secondary text colour, 24 over 32', async () => {
+  test('the scopes line, the expiry and the status are the secondary text colour at their pre-v3 sizes: the scopes line the caption size (16 over 20), the expiry and the status the body size (20 over 24)', async () => {
     await renderIt()
-    for (const el of [
-      screen.getByTestId('device-scopes'),
-      screen.getByTestId('device-expiry'),
-      screen.getByTestId('device-status'),
-    ]) {
-      const s = flat(el)
-      expect(s.color).toBe(paper.text2)
-      expect(s.fontSize).toBe(24)
-      expect(s.lineHeight).toBe(32)
+    for (const [id, size, height] of [
+      ['device-scopes', 16, 20],
+      ['device-expiry', 20, 24],
+      ['device-status', 20, 24],
+    ] as const) {
+      const s = flat(screen.getByTestId(id))
+      expect({ id, color: s.color, fontSize: s.fontSize, lineHeight: s.lineHeight }).toEqual({
+        id,
+        color: paper.text2,
+        fontSize: size,
+        lineHeight: height,
+      })
     }
   })
 
@@ -212,7 +246,11 @@ describe.each(['light', 'dark'] as const)('device code screen, Live %s', (scheme
 // scopes line and the buttons. Jest lays nothing out, so these measure the screen as the TV lays it
 // out: the content box (src/ui/tv/box.ts), the styles the screen is drawn with, and the words in
 // Roboto and in Android's monospace (test/helpers/textWidth.ts). The fullest screen is measured: a
-// failed save's line above a new code and its QR.
+// failed save's line above a new code and its QR, the new code's poll getting no answer ("Can't
+// reach the server. Still trying…"). Review finding 2: the code is the widest one, and the link an
+// https domain's, 66 characters, which wraps to two lines (it is never cut: it must be readable to
+// type); a 30-character home-network link had hidden that the lead and the small lines at the
+// board's sizes then ran past the content box.
 describe('the device code screen fits the 960 x 540 dp screen', () => {
   const look = (id: string) => flat(screen.getByTestId(id))
   const n = (v: unknown) => Number(v ?? 0)
@@ -222,6 +260,27 @@ describe('the device code screen fits the 960 x 540 dp screen', () => {
     expect(s.lineHeight).toEqual(expect.any(Number))
     return n(s.lineHeight)
   }
+  /**
+   * How many lines monospace `words` take in a box `width` dp wide. Android breaks a link after a
+   * `/` or a `-`, or anywhere in a piece longer than the line: each line holds as many whole pieces
+   * as fit, so this is never fewer lines than the characters alone would take.
+   */
+  const monoLines = (words: string, size: number, spacing: number, width: number) => {
+    const perLine = Math.floor(width / monoWidth('W', size, spacing))
+    expect(perLine).toBeGreaterThan(0)
+    let lines = 1
+    let used = 0
+    for (const piece of words.match(/[^/\- ]*[/\- ]?/g)?.filter(Boolean) ?? []) {
+      if (used > 0 && used + piece.length <= perLine) {
+        used += piece.length
+        continue
+      }
+      if (used > 0) lines++
+      lines += Math.ceil(piece.length / perLine) - 1
+      used = piece.length - (Math.ceil(piece.length / perLine) - 1) * perLine
+    }
+    return lines
+  }
   /** A text's height in a box `width` dp wide: its lines, its padding and its margins. */
   const tall = (el: Shown, width: number) => {
     const s = flat(el)
@@ -229,7 +288,10 @@ describe('the device code screen fits the 960 x 540 dp screen', () => {
     const size = n(s.fontSize)
     const lines =
       s.fontFamily === 'monospace'
-        ? Math.ceil(monoWidth(words, size, n(s.letterSpacing)) / width)
+        ? Math.max(
+            Math.ceil(monoWidth(words, size, n(s.letterSpacing)) / width),
+            el.props.numberOfLines === 1 ? 1 : monoLines(words, size, n(s.letterSpacing), width),
+          )
         : linesAt(words, size, width)
     return (
       lines * line(s) + n(s.paddingTop) + n(s.paddingBottom) + n(s.marginTop) + n(s.marginBottom)
@@ -254,9 +316,14 @@ describe('the device code screen fits the 960 x 540 dp screen', () => {
   }
 
   const showFullest = async () => {
-    const { fake } = await renderDevice('light', (kit) => {
-      jest.spyOn(kit, 'save').mockRejectedValue(new Error('disk full'))
-    })
+    const { fake } = await renderDevice(
+      'light',
+      (kit) => {
+        jest.spyOn(kit, 'save').mockRejectedValue(new Error('disk full'))
+        widestCodes(kit)
+      },
+      LONG_ORIGIN,
+    )
     fake.approve()
     await act(async () => {
       await jest.advanceTimersByTimeAsync(5_000)
@@ -264,11 +331,32 @@ describe('the device code screen fits the 960 x 540 dp screen', () => {
     await act(async () => {
       await jest.advanceTimersByTimeAsync(0)
     })
+    // the new code's first poll gets no answer
+    fake.control.failNext.set('/oauth/device/token', 'throw')
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(5_000)
+    })
     expect(screen.getByTestId('device-error').props.children).toBe(DEVICE_COPY.saveFailed)
-    expect(screen.getByTestId('device-code').props.children).toMatch(/^[A-Z]{4}-[A-Z]{4}$/)
+    expect(screen.getByTestId('device-link').props.children).toBe(LONG_LINK)
+    expect(LONG_LINK.length).toBeGreaterThanOrEqual(64)
+    expect(screen.getByTestId('device-code').props.children).toBe(WIDEST_CODE)
+    expect(screen.getByTestId('device-status').props.children).toBe(DEVICE_COPY.stillTrying)
     expect(screen.getByTestId('device-qr')).toBeTruthy()
     expect(screen.getByTestId('device-restart')).toBeTruthy()
   }
+
+  test('the long link is never cut: it wraps, whole, onto as many lines as it takes', async () => {
+    await showFullest()
+    const link = screen.getByTestId('device-link')
+    expect(link.props.numberOfLines).toBeUndefined()
+    expect(link.props.ellipsizeMode).toBeUndefined()
+    expect(link.props.adjustsFontSizeToFit).toBeUndefined()
+    const s = flat(link)
+    for (const key of ['height', 'maxHeight', 'overflow'] as const) expect(s[key]).toBeUndefined()
+    // at its size it takes two lines in the code's column, where the home network's link takes one
+    expect(monoLines(LONG_LINK, n(s.fontSize), n(s.letterSpacing), codeColumn())).toBe(2)
+    expect(monoLines(`${ORIGIN}/device`, n(s.fontSize), n(s.letterSpacing), codeColumn())).toBe(1)
+  })
 
   test('the longest code, at its size, fits on its one line in the column beside the QR', async () => {
     await showFullest()
@@ -277,9 +365,10 @@ describe('the device code screen fits the 960 x 540 dp screen', () => {
     const s = flat(code)
     const size = n(s.fontSize)
     const spacing = n(s.letterSpacing)
-    // every code is XXXX-XXXX (groupedCode); at its widest, eight Ws: in the monospace face or, were
-    // it missing, in Roboto, with a tenth to spare for a bold drawn from a regular face
-    const longest = 'WWWW-WWWW'
+    // the widest code, the one shown: in the monospace face or, were it missing, in Roboto, with a
+    // tenth to spare for a bold drawn from a regular face
+    const longest = String(code.props.children)
+    expect(longest).toBe(WIDEST_CODE)
     const drawn =
       1.1 *
       Math.max(
@@ -337,7 +426,7 @@ describe('the device code screen fits the 960 x 540 dp screen', () => {
     const expiry = flat(screen.getByTestId('device-expiry'))
     const expiryW = textWidthAtMost(expiresInText(600_000), n(expiry.fontSize))
     // the status's room, less the grow too: a few dp narrower than the TV lays it out, so its lines
-    // are counted at their most ("Can't reach the server. Still trying…" takes three)
+    // are counted at their most ("Can't reach the server. Still trying…", the one shown, takes two)
     const statusRoom = width - expiryW - 2 * rowGap - actions
     // the buttons and the whole expiry fit beside each other, the status in the room between
     expect({ statusRoom: Math.floor(statusRoom), fits: statusRoom > 0 }).toEqual({
