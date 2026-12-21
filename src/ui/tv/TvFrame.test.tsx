@@ -48,6 +48,20 @@ describe.each(['light', 'dark'] as const)('Live %s', (scheme) => {
     })
   })
 
+  // Review finding A on the v3 restyle: the board draws at about twice the screen, and the device
+  // code screen needs the height its 48 sp title took, so it keeps the pre-v3 heading size.
+  test('titleSize heading: the title is 26 px semibold on a 32 px line, tracked -0.02em, in the text colour', async () => {
+    await render(<TvFrame theme={scheme} title="Sign in with a code" titleSize="heading" hint="" />)
+    expect(flat(screen.getByTestId('tv-frame-title'))).toMatchObject({
+      fontSize: 26,
+      lineHeight: 32,
+      fontWeight: '600',
+      letterSpacing: -0.52,
+      color: paper.text,
+      flexShrink: 0,
+    })
+  })
+
   test('no title is drawn when the title is empty', async () => {
     await render(<TvFrame theme={scheme} hint="" />)
     expect(screen.queryByTestId('tv-frame-title')).toBeNull()

@@ -202,6 +202,38 @@ test('Back and Change server do nothing while the approval is being saved; the s
   expect(kit.revoke).not.toHaveBeenCalled()
 })
 
+// Review finding B on the v3 restyle: before it, the dimmed Change server stayed focusable and was
+// the preferred focus while the approval was saved, so the focus always had somewhere to be.
+test('while the approval is being saved, Change server still holds the focus: focusable, the preferred focus, and pressing it does nothing', async () => {
+  const { kit, fake } = setup()
+  let release: () => void = () => {}
+  const gate = new Promise<void>((r) => {
+    release = r
+  })
+  const realSave = kit.save.bind(kit)
+  jest.spyOn(kit, 'save').mockImplementation(async (pid, s) => {
+    await gate
+    await realSave(pid, s)
+  })
+  await show(kit)
+  await settle()
+  fake.approve()
+  await tick(5_000)
+  expect(screen.getByTestId('device-status').props.children).toBe('Approved. Signing in…')
+  // the only control on the screen then
+  expect(screen.queryByTestId('device-restart')).toBeNull()
+  const server = screen.getByTestId('device-change-server')
+  expect(server.props.focusable).not.toBe(false)
+  expect(server.props.hasTVPreferredFocus).toBe(true)
+  await fireEvent.press(server)
+  expect(mockDismissTo).not.toHaveBeenCalled()
+  await act(async () => {
+    release()
+    await jest.advanceTimersByTimeAsync(0)
+  })
+  expect(mockReplace).toHaveBeenCalledWith('/(app)')
+})
+
 test('the countdown runs from expires_in', async () => {
   const { kit } = setup()
   await show(kit)

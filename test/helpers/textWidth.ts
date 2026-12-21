@@ -39,6 +39,38 @@ export function textWidthAtMost(text: string, size: number): number {
   return textWidth(known, size)
 }
 
+/**
+ * The width of a line in Android's `monospace` face (Droid Sans Mono: every character 1229 of 2048
+ * units) at `size` dp, with `letterSpacing` dp added to each character as Android draws it. The
+ * device code and its approval link are set in it (review finding A on the v3 restyle).
+ */
+export function monoWidth(text: string, size: number, letterSpacing = 0): number {
+  const count = [...text].length
+  return ((count * 1229) / UNITS_PER_EM) * size + count * letterSpacing
+}
+
+/**
+ * How many lines `text` takes in a box `width` dp wide at `size` dp, broken at spaces as a line
+ * breaker does when the words fit (each line as long as it can be), measured with
+ * `textWidthAtMost`. A single word wider than the box counts as the lines it needs.
+ */
+export function linesAt(text: string, size: number, width: number): number {
+  let lines = 0
+  let line = ''
+  const close = (words: string) => {
+    lines += Math.max(1, Math.ceil(textWidthAtMost(words, size) / width))
+  }
+  for (const word of text.split(' ')) {
+    const next = line === '' ? word : `${line} ${word}`
+    if (line !== '' && textWidthAtMost(next, size) > width) {
+      close(line)
+      line = word
+    } else line = next
+  }
+  close(line)
+  return lines
+}
+
 /** A box in a row: its width whole, its flexShrink, and the least width it is ever laid out at. */
 export type FlexBox = { basis: number; shrink: number; min: number }
 

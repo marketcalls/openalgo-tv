@@ -77,7 +77,9 @@ export default function DeviceRoute() {
   }
 
   return (
-    <TvFrame title="Sign in with a code" hint="" gap={32}>
+    // The heading-size title and the pre-v3 16 dp under it: the board is drawn at about twice the
+    // screen, and the code, its QR, the scopes line and the buttons need the height (review finding A)
+    <TvFrame title="Sign in with a code" titleSize="heading" hint="" gap={16}>
       {problem ? (
         <Text testID="device-error" style={[styles.problem, { color: c.destructive }]}>
           {problem}

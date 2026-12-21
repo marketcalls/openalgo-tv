@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { buildTheme, type Scheme, useTheme } from '../theme'
-import { spacing } from '../tokens'
+import { spacing, type } from '../tokens'
 import { tokens } from '../v3-tokens'
+import { lineOf } from './box'
 import { TV_HINT_DEFAULT_TEXT, TvHint } from './TvHint'
 
 /**
@@ -12,11 +13,15 @@ import { TV_HINT_DEFAULT_TEXT, TvHint } from './TvHint'
  * the screen; `title` is empty for none, and `hint` is empty for a screen without one (onboarding).
  * The frame holds no focusable view: the hint only reads the focus, and focus rings and D-pad moves
  * belong to the children. `theme` picks the look; left out, the frame follows the app's theme.
+ * `titleSize` is `display` (the board's 48 over 56) unless a screen needs the height: `heading` is
+ * the app's heading size, 26 over 32 (the device code screen, review finding A on the v3 restyle:
+ * the board is drawn at about twice the 960 x 540 dp screen).
  */
 export function TvFrame({
   theme,
   ground = 'canvas',
   title = '',
+  titleSize = 'display',
   hint = TV_HINT_DEFAULT_TEXT,
   gap = 24,
   children,
@@ -25,6 +30,8 @@ export function TvFrame({
   ground?: 'canvas' | 'surface'
   /** Screen title, empty for none. */
   title?: string
+  /** The title's size (see the note above); `display` when left out. */
+  titleSize?: 'display' | 'heading'
   /** The hint line; empty for a screen without one. */
   hint?: string
   gap?: number
@@ -48,7 +55,7 @@ export function TvFrame({
         <Text
           testID="tv-frame-title"
           accessibilityRole="header"
-          style={[styles.title, { color: c.foreground }]}
+          style={[styles.title, styles[titleSize], { color: c.foreground }]}
         >
           {title}
         </Text>
@@ -68,13 +75,10 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.safeY,
     overflow: 'hidden',
   },
-  title: {
-    fontSize: 48,
-    lineHeight: 56,
-    fontWeight: '600',
-    letterSpacing: -0.96,
-    flexShrink: 0,
-  },
+  title: { fontWeight: '600', flexShrink: 0 },
+  display: { fontSize: 48, lineHeight: 56, letterSpacing: -0.96 },
+  // the app's heading size, tracked -0.02em as the board's title is
+  heading: { fontSize: type.heading, lineHeight: lineOf(type.heading), letterSpacing: -0.52 },
   body: {
     flexGrow: 1,
     flexBasis: 0,
