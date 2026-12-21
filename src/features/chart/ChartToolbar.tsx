@@ -132,6 +132,7 @@ export function ChartToolbar({
           ref={openRefs.get(o.item)}
           testID={o.testID}
           label={o.label}
+          ground="canvas"
           nextFocusUp={upTag}
           onFocus={() => onFocus?.(o.item)}
           onBlur={blur(o.item)}
@@ -143,6 +144,7 @@ export function ChartToolbar({
         testID="chart-tool-zoom-in"
         disabled={off}
         label={TOOL_COPY.zoomIn}
+        ground="canvas"
         nextFocusUp={upTag}
         onFocus={() => onFocus?.('zoomIn')}
         onBlur={blur('zoomIn')}
@@ -152,6 +154,7 @@ export function ChartToolbar({
         testID="chart-tool-zoom-out"
         disabled={off}
         label={TOOL_COPY.zoomOut}
+        ground="canvas"
         nextFocusUp={upTag}
         onFocus={() => onFocus?.('zoomOut')}
         onBlur={blur('zoomOut')}
@@ -161,6 +164,7 @@ export function ChartToolbar({
         testID="chart-tool-reset"
         disabled={off}
         label={TOOL_COPY.reset}
+        ground="canvas"
         nextFocusUp={upTag}
         onFocus={() => onFocus?.('reset')}
         onBlur={blur('reset')}
@@ -170,6 +174,7 @@ export function ChartToolbar({
         testID="chart-tool-grid"
         disabled={off}
         label={TOOL_COPY.gridLines(lines)}
+        ground="canvas"
         nextFocusUp={upTag}
         onFocus={() => onFocus?.('gridLines')}
         onBlur={blur('gridLines')}

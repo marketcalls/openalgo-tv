@@ -26,6 +26,8 @@ import { Focusable } from './Focusable'
  * `ground` is the ground the pill sits on, as the v3 Paper TvButton has it: on `surface` (the
  * default, the app's rest fill) the pill fills with `secondary`; on `canvas` it fills with the
  * palette's `card` (the v3 surface) at rest and `secondary` when focused, as the board's tabs do.
+ * `mono` sets the words in the monospace role (the kit's `mono`), for a value such as a symbol or
+ * an interval on the chart's top bar; left out, the words are the default sans.
  */
 export function TvButton({
   label,
@@ -40,6 +42,7 @@ export function TvButton({
   dense = false,
   selected = false,
   ground = 'surface',
+  mono = false,
   nextFocusUp,
   nextFocusDown,
   ref,
@@ -57,6 +60,8 @@ export function TvButton({
   selected?: boolean
   /** The ground the pill sits on (see the note above); `surface` when left out. */
   ground?: 'canvas' | 'surface'
+  /** The words in the monospace role (see the note above); the default sans when left out. */
+  mono?: boolean
   /** The native tag of the view Up goes to (Focusable). */
   nextFocusUp?: number
   /** The native tag of the view Down goes to (Focusable). */
@@ -102,6 +107,7 @@ export function TvButton({
         variant={compact || dense ? 'caption' : undefined}
         style={[
           { color: c.secondaryForeground, fontWeight: focused ? '600' : '500' },
+          mono ? styles.mono : null,
           selected ? styles.selected : null,
         ]}
       >
@@ -121,6 +127,7 @@ const styles = StyleSheet.create({
   },
   compact: { paddingVertical: 0 },
   dense: { height: densePill.height, paddingHorizontal: densePill.paddingX, paddingVertical: 0 },
+  mono: { fontFamily: 'monospace' },
   selected: { fontWeight: '700' },
   shrink: { flexShrink: 1, minWidth: 0 },
   disabled: { opacity: 0.5 },

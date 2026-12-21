@@ -18,6 +18,7 @@ import { projectGrid } from '~/core/chartsync/projectGrid'
 import { ChartSetupSchema } from '~/core/chartsync/schemas'
 import { createChartSyncStore, freshRecord } from '~/core/chartsync/store'
 import { testFiles } from '~/core/chartsync/testFiles'
+import { PREFS_DEFAULTS, usePrefs } from '~/core/config/prefs'
 import type { ServerProfile } from '~/core/config/profile'
 import { profileStorage } from '~/core/config/storage'
 import type { XhrLike } from '~/core/http/conditional'
@@ -44,7 +45,7 @@ import {
 } from '~/dom/bridge/protocol'
 import { DEFAULT_CALENDARS, DEFAULT_TIMINGS, IST_OFFSET_MS } from '~/market/chart/calendar'
 import { FALLBACK_INTERVALS } from '~/market/chart/intervals'
-import { buildTheme } from '~/ui/theme'
+import { ThemeProvider } from '~/ui/theme'
 import { focus as focusRing, type as size } from '~/ui/tokens'
 import { FOCUS_ASK_BOUND_MS, FOCUS_ASK_EVERY_MS } from '~/ui/tv/focusAsk'
 import { tokens } from '~/ui/v3-tokens'
@@ -286,11 +287,13 @@ async function setup(routes: Record<string, Route> = {}, o: { wsUrl?: string } =
 const tree = (sync: ChartSync | null = chartSync) => {
   if (!services) throw new Error('setup first')
   return (
-    <ServicesProvider value={services}>
-      <ChartSyncContext.Provider value={sync}>
-        <ChartScreen />
-      </ChartSyncContext.Provider>
-    </ServicesProvider>
+    <ThemeProvider>
+      <ServicesProvider value={services}>
+        <ChartSyncContext.Provider value={sync}>
+          <ChartScreen />
+        </ChartSyncContext.Provider>
+      </ServicesProvider>
+    </ThemeProvider>
   )
 }
 
@@ -566,7 +569,7 @@ describe('the top bar', () => {
     await fireEvent(overlay, 'focus')
     const style = Object.assign({}, ...[screen.getByTestId('pane-overlay').props.style].flat(9))
     expect(style.transform).toEqual([{ scale: 1 }])
-    expect(style.borderColor).toBe(tokens.dark.primary)
+    expect(style.borderColor).toBe(tokens.roles.dark.accent)
     await press('top-settings')
     expect(mockRouter.push).toHaveBeenCalledWith('/settings')
     // without chart sync there is no sync line
@@ -1257,6 +1260,66 @@ describe('a pane in trouble (task 7b)', () => {
     await event({ name: 'pane', pane: ERROR })
     expect(screen.getByTestId('pane-notice-reload').props.hasTVPreferredFocus).not.toBe(true)
     expect(look('pane-notice-reload')).toMatchObject(PILL)
+  })
+
+  // The v3 board "Chart / Live dark|light / Pane notice" (the TvStrip with notice-stale): the
+  // overlay ground, the line edge, the warning mark on the left and the sentence in the text colour.
+  // Literal values, pinned from the Paper file's computed styles.
+  describe.each([
+    ['dark', { ground: '#171717', edge: '#1e1e1e', mark: '#f9c635', text: '#f3f3f3' }],
+    ['light', { ground: '#ffffff', edge: '#e3e3e3', mark: '#976200', text: '#0f0f0f' }],
+  ] as const)('the %s notice is the v3 pane notice strip (board Pane notice)', (scheme, board) => {
+    beforeEach(() => usePrefs.setState({ ...PREFS_DEFAULTS, theme: scheme }))
+    afterEach(() => usePrefs.setState(PREFS_DEFAULTS))
+    test('ground, edge, mark and sentence colour match the board', async () => {
+      const look = (id: string) =>
+        Object.assign({}, ...[screen.getByTestId(id).props.style].flat(9)) as Record<
+          string,
+          unknown
+        >
+      await setup()
+      await open()
+      await load()
+      await ready({ ...READY, panes: [ERROR] })
+      expect(look('pane-notice')).toMatchObject({
+        backgroundColor: board.ground,
+        borderColor: board.edge,
+        borderBottomWidth: 1,
+      })
+      expect(look('pane-notice-mark')).toMatchObject({
+        width: 4,
+        backgroundColor: board.mark,
+      })
+      expect(look('pane-notice-text').color).toBe(board.text)
+      expect(look('pane-notice-text').color).toBe(tokens[scheme].foreground)
+      expect(look('pane-notice').height).toBe(PANE_NOTICE_HEIGHT)
+    })
+  })
+
+  // The v3 board "Chart / Live dark|light" (the Screen canvas, the chart surface and the hint line
+  // in text2, the Refused line's overlay and edge). Literal values, pinned from the Paper file's
+  // computed styles; the sizes stay the app's own.
+  describe.each([
+    ['dark', { canvas: '#040404', surface: '#0a0a0a', hint: '#ababab' }],
+    ['light', { canvas: '#f5f5f5', surface: '#ffffff', hint: '#525252' }],
+  ] as const)('the %s chart is on the v3 board ground (board Chart / Live %s)', (scheme, board) => {
+    beforeEach(() => usePrefs.setState({ ...PREFS_DEFAULTS, theme: scheme }))
+    afterEach(() => usePrefs.setState(PREFS_DEFAULTS))
+    test('the screen canvas, the chart surface and the hint text match the board', async () => {
+      const look = (id: string) =>
+        Object.assign({}, ...[screen.getByTestId(id).props.style].flat(9)) as Record<
+          string,
+          unknown
+        >
+      await setup()
+      await open()
+      await load()
+      await ready(READY)
+      expect(look('screen').backgroundColor).toBe(board.canvas)
+      expect(look('chart-area').backgroundColor).toBe(board.surface)
+      expect(look('chart-hint').color).toBe(board.hint)
+      expect(look('chart-hint').color).toBe(tokens[scheme].textSecondary)
+    })
   })
 
   test('a notice that goes while the focus is elsewhere leaves the focus where it is', async () => {
@@ -2227,12 +2290,25 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
     await readyOnFour('p0')
     const look = (id: string) =>
       Object.assign({}, ...[screen.getByTestId(id).props.style].flat(9)) as Record<string, unknown>
-    for (const id of [...ROW, 'top-layout', 'top-settings']) {
+    // the bottom row sits on the chart's canvas: the v3 surface at rest (Paper Chart / Bottom row)
+    for (const id of ROW) {
       expect([id, look(id)]).toEqual([
         id,
         expect.objectContaining({
           borderRadius: 8,
-          backgroundColor: tokens.dark.secondary,
+          backgroundColor: tokens.roles.dark.surface,
+          borderWidth: 2,
+          borderColor: tokens.dark.border,
+        }),
+      ])
+    }
+    // the top bar's pills sit on the chart's canvas: the v3 surface at rest (Paper TvTopBar)
+    for (const id of ['top-layout', 'top-settings']) {
+      expect([id, look(id)]).toEqual([
+        id,
+        expect.objectContaining({
+          borderRadius: 8,
+          backgroundColor: tokens.roles.dark.surface,
           borderWidth: 2,
           borderColor: tokens.dark.border,
         }),
@@ -2531,7 +2607,7 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
           id,
           expect.objectContaining({
             borderRadius: 8,
-            backgroundColor: tokens.dark.secondary,
+            backgroundColor: tokens.roles.dark.surface,
             borderWidth: 2,
             borderColor: tokens.dark.border,
           }),
@@ -3060,13 +3136,13 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
       await focusPane('p1')
       expect(look('pane-overlay-p1')).toMatchObject({
         borderWidth: 3,
-        borderColor: tokens.dark.primary,
+        borderColor: tokens.roles.dark.accent,
       })
       await press('pane-overlay-p1')
       await fireEvent(screen.getByTestId('pane-entered-p1'), 'focus')
       const entered = look('pane-entered-p1')
       expect(entered.borderWidth as number).toBeGreaterThanOrEqual(6)
-      expect(entered.borderColor).toBe(buildTheme('dark').entered)
+      expect(entered.borderColor).toBe(tokens.roles.dark.accent)
       expect(entered.borderColor).not.toBe(tokens.dark.primary)
       expect(entered.transform).toEqual([{ scale: 1 }])
     })
@@ -3387,6 +3463,10 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
       expect(logged).toHaveLength(1)
       expect(text('chart-refused')).toBe('Could not change the interval')
       expect(look('chart-refused')).toMatchObject({ position: 'absolute' })
+      expect(look('chart-refused')).toMatchObject({
+        backgroundColor: tokens.roles.dark.overlay,
+        borderColor: tokens.roles.dark.line,
+      })
       expect(screen.getByTestId('chart-refused').props.focusable).not.toBe(true)
       await pass(3_800)
       expect(screen.getByTestId('chart-refused')).toBeTruthy()

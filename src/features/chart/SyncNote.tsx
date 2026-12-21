@@ -36,6 +36,7 @@ import { useTheme } from '~/ui/theme'
 import { spacing } from '~/ui/tokens'
 import { nativeTag } from '~/ui/tv/nativeTag'
 import { TvButton } from '~/ui/tv/TvButton'
+import { tokens } from '~/ui/v3-tokens'
 import { useGridControls } from './controls'
 import { CHART_COPY, syncNote } from './copy'
 import { useGridStore } from './gridStore'
@@ -82,13 +83,25 @@ export function SyncNote({
   /** The view Down from Sync now goes to (the active pane's overlay); null: the nearest. */
   down?: HostInstance | null
 }) {
-  const { c } = useTheme()
+  const { c, scheme } = useTheme()
   const { note, capped } = line
   return (
     <View
       testID="chart-sync-line"
-      style={[styles.line, { backgroundColor: c.card, borderColor: c.border }]}
+      style={[
+        styles.line,
+        // the v3 strip (Paper "Chart / Live dark|light / Sync line"): the overlay ground, the line edge
+        { backgroundColor: c.popover, borderColor: c.border },
+        note === null ? styles.lineInset : null,
+      ]}
     >
+      {note === null ? null : (
+        // the strip's mark: a bar on the left edge in the info colour (the board's tone "info")
+        <View
+          testID="chart-sync-mark"
+          style={[styles.mark, { backgroundColor: tokens.roles[scheme].info }]}
+        />
+      )}
       {note === null ? null : (
         <Text testID="chart-sync-text" variant="caption" numberOfLines={1} style={styles.text}>
           {note.line}
@@ -167,9 +180,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingLeft: spacing.md,
+    paddingLeft: 0,
     paddingRight: spacing.sm,
     borderBottomWidth: 1,
   },
+  // A line with no sentence (only the cap's words) keeps the inset the bare text had
+  lineInset: { paddingLeft: spacing.md },
+  mark: { width: spacing.xs, alignSelf: 'stretch', flexShrink: 0 },
   text: { flexShrink: 1 },
 })

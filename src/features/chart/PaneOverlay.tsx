@@ -28,7 +28,7 @@
 // Select on a pane's overlay enters it (task 8, `onEnter`): while `entered` names it, that pane
 // alone is focusable here, and its arrows scroll and zoom it instead of moving the focus. Select on
 // it is `onEnteredPress` (the pane menu, task 9a); Back leaves it (the screen's remote). The entered
-// pane's ring is wider and in the theme's accent blue (task 9a), so entering shows; a new
+// pane's ring is wider (task 9a) and in the v3 accent, as every pane's ring (the chart board's 3 dp and 6 dp rings), so entering shows; a new
 // `focusKey` makes its view again, so it takes the focus back when the pane menu closes. The cover
 // tells the screen when it takes the focus (`onCoverFocus`, task 9a), so the remote and the hint
 // line know where it is.
@@ -50,6 +50,7 @@ import { type HostInstance, type StyleProp, StyleSheet, type ViewStyle } from 'r
 import { useTheme } from '~/ui/theme'
 import { Focusable } from '~/ui/tv/Focusable'
 import { nativeTag } from '~/ui/tv/nativeTag'
+import { tokens } from '~/ui/v3-tokens'
 import { useGridControls } from './controls'
 import { homePane, useGridStore } from './gridStore'
 import { type OverlayRect, overlayRects } from './overlay'
@@ -100,6 +101,8 @@ export function PaneOverlay({
   onCoverView?: (view: HostInstance | null) => void
 }) {
   const theme = useTheme()
+  // The v3 accent of the look: the chart board's ring (the palette's accent role is the soft fill).
+  const ringAccent = tokens.roles[theme.scheme].accent
   const cells = useGridStore((s) => s.cells)
   const viewport = useGridStore((s) => s.viewport)
   const home = useGridStore(homePane)
@@ -142,7 +145,7 @@ export function PaneOverlay({
         pane={entered}
         home
         inside
-        ring={theme.entered}
+        ring={ringAccent}
         onEnter={onEnter}
         onEnteredPress={onEnteredPress}
         onFocus={onPaneFocus}
@@ -161,6 +164,7 @@ export function PaneOverlay({
         testID="pane-overlay"
         preferred
         grow={false}
+        ringColor={ringAccent}
         onPress={nothing}
         onFocus={() => {
           setCoverLeft(false)
@@ -195,7 +199,7 @@ export function PaneOverlay({
             // the pane the remote is in takes the focus back when its view is made again
             home={r.id === entered || (!coverLeft && r.id === home)}
             inside={r.id === entered}
-            ring={theme.entered}
+            ring={ringAccent}
             onEnter={onEnter}
             onEnteredPress={onEnteredPress}
             onFocus={onFocus}
@@ -260,7 +264,7 @@ function PaneCell({
       preferred={preferred}
       grow={false}
       ringWidth={inside ? ENTERED_RING : undefined}
-      ringColor={inside ? ring : undefined}
+      ringColor={ring}
       nextFocusUp={trap}
       nextFocusDown={trap}
       nextFocusLeft={trap}

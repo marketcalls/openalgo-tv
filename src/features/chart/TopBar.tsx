@@ -34,6 +34,9 @@
 //   line under the bar shows a button (the notice's Reload, Sync now), `down` is that button, so the
 //   remote reaches it (ChartScreen). With no overlay yet (the cover while the chart loads) Down is
 //   the focus engine's nearest, the cover.
+// - The v3 look (Paper "Chart / Live light|dark / Top bar", TvTopBar): the pills sit on the chart's
+//   canvas (the surface at rest, the raised fill when focused), and the symbol and the interval
+//   words are in the monospace role; Chart type, Indicators, Layout and Settings are sans.
 import { useMemo } from 'react'
 import { type HostInstance, StyleSheet, View } from 'react-native'
 import { spacing } from '~/ui/tokens'
@@ -122,7 +125,9 @@ export function TopBar({
         ref={refs.symbol}
         preferred={preferred('symbol')}
         nextFocusDown={downTag}
+        ground="canvas"
         testID="topbar-symbol"
+        mono
         label={pane === null ? TOP_COPY.symbol : symbolLabel(pane.symbol)}
         disabled={off}
         shrink
@@ -137,7 +142,9 @@ export function TopBar({
         ref={refs.interval}
         preferred={preferred('interval')}
         nextFocusDown={downTag}
+        ground="canvas"
         testID="topbar-interval"
+        mono
         label={pane === null ? TOP_COPY.interval : pane.interval}
         disabled={off}
         onFocus={() => onFocus?.('interval')}
@@ -149,6 +156,7 @@ export function TopBar({
         ref={refs.chartType}
         preferred={preferred('chartType')}
         nextFocusDown={downTag}
+        ground="canvas"
         testID="topbar-charttype"
         label={chartType ?? TOP_COPY.chartType}
         disabled={off}
@@ -161,6 +169,7 @@ export function TopBar({
         ref={refs.indicators}
         preferred={preferred('indicators')}
         nextFocusDown={downTag}
+        ground="canvas"
         testID="topbar-indicators"
         label={TOP_COPY.indicators}
         disabled={off}
@@ -174,6 +183,7 @@ export function TopBar({
         ref={refs.layout}
         preferred={preferred('layout')}
         nextFocusDown={downTag}
+        ground="canvas"
         testID="top-layout"
         label={CHART_COPY.layout}
         onFocus={() => onFocus?.('layout')}
@@ -185,6 +195,7 @@ export function TopBar({
         ref={refs.settings}
         preferred={preferred('settings')}
         nextFocusDown={downTag}
+        ground="canvas"
         testID="top-settings"
         label={CHART_COPY.settings}
         onFocus={() => onFocus?.('settings')}

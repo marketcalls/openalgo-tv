@@ -2,10 +2,12 @@
 // more cells than the grid's cap, until the app opens again. The page is played by the test: it
 // answers a setLayout with the cells the grid made.
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react-native'
-import { BackHandler } from 'react-native'
+import { BackHandler, StyleSheet } from 'react-native'
+import { PREFS_DEFAULTS, usePrefs } from '~/core/config/prefs'
 import { SearchSchema } from '~/core/http/schemas'
 import { type Services, ServicesProvider } from '~/core/services/services'
 import type { CellRect, GridCommand, PaneInfo } from '~/dom/bridge/protocol'
+import { ThemeProvider } from '~/ui/theme'
 import { type FakeChartSync, fakeChartSync } from '../../../test/helpers/fakeChartSync'
 import { type GridControls, GridControlsContext } from './controls'
 import { EMPTY_GRID, useGridStore } from './gridStore'
@@ -426,3 +428,51 @@ test('the page brought every made pane back: nothing is filled (task 11b)', asyn
   expect(posted).toEqual([{ op: 'setLayout', preset: '1x2' }])
   expect(useGridStore.getState().tvLayout).toBe('2h')
 })
+
+// The v3 look (the Paper boards 'Chart / Live dark / Layout menu' and 'Chart / Live light / Layout
+// menu'): the panel on the overlay role with the line role on its edge, and the current mark in the
+// text2 role. Literal values, so a palette change shows here.
+describe.each([
+  {
+    scheme: 'dark',
+    panel: '#171717',
+    edge: '#1e1e1e',
+    title: '#f3f3f3',
+    label: '#f3f3f3',
+    current: '#ababab',
+  },
+  {
+    scheme: 'light',
+    panel: '#ffffff',
+    edge: '#e3e3e3',
+    title: '#0f0f0f',
+    label: '#0f0f0f',
+    current: '#525252',
+  },
+] as const)(
+  'the Layout menu in $scheme (the v3 board)',
+  ({ scheme, panel, edge, title, label, current }) => {
+    beforeEach(() => usePrefs.setState({ ...PREFS_DEFAULTS, theme: scheme }))
+
+    test('panel, edge, title, labels and the current mark take the board colours', async () => {
+      const services = { api: { call: search }, chartSync } as unknown as Services
+      await render(
+        <ServicesProvider value={services}>
+          <ThemeProvider>
+            <GridControlsContext.Provider value={controls}>
+              <LayoutMenu onClose={onClose} />
+            </GridControlsContext.Provider>
+          </ThemeProvider>
+        </ServicesProvider>,
+      )
+      const menu = StyleSheet.flatten(screen.getByTestId('layout-menu').props.style)
+      expect(menu.backgroundColor).toBe(panel)
+      expect(menu.borderLeftColor).toBe(edge)
+      expect(StyleSheet.flatten(screen.getByText('Layout').props.style).color).toBe(title)
+      expect(StyleSheet.flatten(screen.getByText('Web layout').props.style).color).toBe(label)
+      expect(StyleSheet.flatten(screen.getByTestId('layout-current-web').props.style).color).toBe(
+        current,
+      )
+    })
+  },
+)

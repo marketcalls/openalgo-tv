@@ -26,6 +26,7 @@ import { useTheme } from '~/ui/theme'
 import { spacing } from '~/ui/tokens'
 import { nativeTag } from '~/ui/tv/nativeTag'
 import { TvButton } from '~/ui/tv/TvButton'
+import { tokens } from '~/ui/v3-tokens'
 import { useGridControls } from './controls'
 import { CHART_COPY, paneProblem } from './copy'
 import { activePane, useGridStore } from './gridStore'
@@ -95,7 +96,7 @@ function Notice({
   takeFocus: boolean
 }) {
   const controls = useGridControls()
-  const { c } = useTheme()
+  const { c, scheme } = useTheme()
   // Decided as the notice comes: a later change never pulls the focus to it.
   const [preferred] = useState(takeFocus)
   // Reload has the focus: when the notice goes, the focus must go somewhere the remote sees.
@@ -112,8 +113,13 @@ function Notice({
     <View
       testID="pane-notice"
       accessibilityRole="alert"
-      style={[styles.notice, { backgroundColor: c.card, borderColor: c.border }]}
+      style={[styles.notice, { backgroundColor: c.popover, borderColor: c.border }]}
     >
+      {/* The v3 strip's mark: a bar on the left edge in the warning colour (the board's stale strip) */}
+      <View
+        testID="pane-notice-mark"
+        style={[styles.mark, { backgroundColor: tokens.status[scheme].warning }]}
+      />
       <Text testID="pane-notice-text" variant="caption" numberOfLines={1} style={styles.text}>
         {line}
       </Text>
@@ -148,9 +154,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingLeft: spacing.md,
+    paddingLeft: 0,
     paddingRight: spacing.sm,
     borderBottomWidth: 1,
   },
+  mark: { width: spacing.xs, alignSelf: 'stretch', flexShrink: 0 },
   text: { flex: 1 },
 })

@@ -17,14 +17,18 @@ const flat = (el: { props: { style?: unknown } }) =>
 /** The literal v3 values the top bar's pills take, per look (Paper TvTopBar / TvButton). */
 const LOOKS = {
   light: {
-    secondary: '#f6f6f6', // raised
+    surface: '#ffffff', // surface: the pill at rest on the canvas
+    canvas: '#f5f5f5', // canvas: the chart screen's ground
+    secondary: '#f6f6f6', // raised: the focused pill's fill
     border: '#e3e3e3', // line
     secondaryForeground: '#0f0f0f', // text
     focusRing: '#c003a0', // accent
     disabledOpacity: 0.5,
   },
   dark: {
-    secondary: '#131313', // raised
+    surface: '#0a0a0a', // surface: the pill at rest on the canvas
+    canvas: '#040404', // canvas: the chart screen's ground
+    secondary: '#131313', // raised: the focused pill's fill
     border: '#1e1e1e', // line
     secondaryForeground: '#f3f3f3', // text
     focusRing: '#f94ad3', // accent
@@ -70,6 +74,8 @@ describe.each(['light', 'dark'] as const)('%s look', (scheme) => {
     expect(tokens.roles[scheme].line).toBe(lit.border)
     expect(tokens.roles[scheme].text).toBe(lit.secondaryForeground)
     expect(tokens.roles[scheme].accent).toBe(lit.focusRing)
+    expect(tokens.roles[scheme].surface).toBe(lit.surface)
+    expect(tokens.roles[scheme].canvas).toBe(lit.canvas)
   })
 
   test('the bar: 44 dp high, a row of 8 dp gaps, centred, no ground of its own', async () => {
@@ -85,17 +91,28 @@ describe.each(['light', 'dark'] as const)('%s look', (scheme) => {
     expect(bar.backgroundColor).toBeUndefined()
   })
 
-  test('at rest, an enabled pill: the raised fill, the line edge, the text colour', async () => {
+  test('at rest, an enabled pill: the surface fill on the canvas, the line edge, the text colour', async () => {
     await show()
     const layout = flat(screen.getByTestId('top-layout'))
     expect(layout).toMatchObject({
       borderRadius: 8,
-      backgroundColor: lit.secondary,
+      backgroundColor: lit.surface,
       borderWidth: 2,
       borderColor: lit.border,
     })
     expect(layout.opacity).toBeUndefined()
     expect(flat(screen.getByText('Layout')).color).toBe(lit.secondaryForeground)
+  })
+
+  test('the value pills (symbol, interval) take the monospace role; the others stay sans', async () => {
+    useGridStore.setState({ panes: { p1: PANE }, order: ['p1'], active: 'p1' })
+    await show()
+    expect(flat(screen.getByText('RELIANCE')).fontFamily).toBe('monospace')
+    expect(flat(screen.getByText('5m')).fontFamily).toBe('monospace')
+    expect(flat(screen.getByText('candles')).fontFamily).toBeUndefined()
+    expect(flat(screen.getByText('Indicators')).fontFamily).toBeUndefined()
+    expect(flat(screen.getByText('Layout')).fontFamily).toBeUndefined()
+    expect(flat(screen.getByText('Settings')).fontFamily).toBeUndefined()
   })
 
   test('the value pills dim and do nothing until the chart is ready', async () => {
@@ -114,6 +131,7 @@ describe.each(['light', 'dark'] as const)('%s look', (scheme) => {
     expect(flat(screen.getByTestId('top-layout'))).toMatchObject({
       borderWidth: 2,
       borderColor: lit.focusRing,
+      backgroundColor: lit.secondary,
     })
   })
 })
