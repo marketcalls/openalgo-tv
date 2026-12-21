@@ -23,9 +23,21 @@
 //   the web. Only when there is something to say.
 // Every control is a pill with the app's large ring, and one hint line at the bottom says what the
 // keys do where the focus is (design 5.0). The rows sit in a list that scrolls to the focus.
+//
+// The look is the v3 Settings boards (Paper: "Settings / Live dark" a6Q8 and "Settings / Live
+// light" a6QQ with their Sync now, Syncing, Sign out, Confirm, Signing out, Sign-out failed and
+// Unreachable boards, OpenAlgo TV v3; component TvSettingsScreen), in the app's own dp sizes:
+// the screen on the canvas; each row's label in the secondary text colour and its value in the
+// text colour (the server address and the versions in the monospace role), a line-coloured rule
+// under each row; the pills fill with the surface at rest and the raised ground when focused,
+// edged in the line colour, their words 500 at rest and 600 focused, Sign out's in the loss
+// colour, all with the accent ring; the sync time and the left-out lines in the secondary text;
+// the error in the loss colour at 500; the confirm question at 500; the notice's Continue is the
+// ink pill (its words on-ink, 600); and the hint line's keys bold in the text colour, the actions
+// in the secondary and the dots in the tertiary.
 import { useRouter } from 'expo-router'
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { BackHandler, ScrollView, StyleSheet, View } from 'react-native'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { BackHandler, ScrollView, Text as Span, StyleSheet, View } from 'react-native'
 import { useChartSync, useChartSyncState } from '~/core/chartsync/contract'
 import { usePrefs } from '~/core/config/prefs'
 import { log } from '~/core/log/logger'
@@ -47,6 +59,7 @@ import { useTheme } from '~/ui/theme'
 import { spacing } from '~/ui/tokens'
 import { Focusable } from '~/ui/tv/Focusable'
 import { Screen } from '~/ui/tv/Screen'
+import { tokens } from '~/ui/v3-tokens'
 import pkg from '../../../package.json'
 
 const APP_VERSION: string = pkg.version
@@ -54,20 +67,61 @@ const APP_VERSION: string = pkg.version
 /** Where the focus is, for the hint line. */
 type Spot = 'theme' | 'syncNow' | 'signOut' | 'cancel' | 'confirm'
 
-function Row({ id, label, value }: { id: string; label: string; value: string }) {
+/** The palette's colours the screen reads (the theme's `c`). */
+type Colors = ReturnType<typeof useTheme>['c']
+
+/** A value that is a version number reads in the monospace role, as the board sets it. */
+const startsWithDigit = (v: string) => v.charAt(0) >= '0' && v.charAt(0) <= '9'
+
+/**
+ * The hint line's words, as the board's TvHint sets them: parts separated by a tertiary " · ",
+ * each part split at its first ": " so the key before the colon is bold in the text colour and the
+ * action after it in the secondary. The words are the string's own; only their colours differ.
+ * The spans are plain React Native Text, so they keep the line's caption size.
+ */
+function hintWords(text: string, c: Colors) {
+  return text.split(' · ').map((part, i) => {
+    const at = part.indexOf(': ')
+    const key = at > 0 ? part.slice(0, at + 1) : ''
+    const rest = at > 0 ? part.slice(at + 1) : part
+    return (
+      <Fragment key={part}>
+        {i > 0 ? <Span style={{ color: c.mutedForeground }}>{' · '}</Span> : null}
+        {key !== '' ? <Span style={{ color: c.foreground, fontWeight: '600' }}>{key}</Span> : null}
+        <Span style={{ color: c.textSecondary }}>{rest}</Span>
+      </Fragment>
+    )
+  })
+}
+
+function Row({
+  id,
+  label,
+  value,
+  mono = false,
+}: {
+  id: string
+  label: string
+  value: string
+  mono?: boolean
+}) {
+  const { c } = useTheme()
   return (
-    <View style={styles.row}>
-      <Text tone="muted" style={styles.label}>
-        {label}
+    <View style={[styles.row, { borderBottomColor: c.border }]}>
+      <Text style={[styles.label, { color: c.textSecondary }]}>{label}</Text>
+      <Text testID={id} style={mono ? styles.mono : null}>
+        {value}
       </Text>
-      <Text testID={id}>{value}</Text>
     </View>
   )
 }
 
 /**
- * A button of Settings: a pill with the theme's soft fill and edge at rest, the large ring when
- * focused (as the chart's buttons are). Its preferred flag follows the screen, as Focusable's does.
+ * A button of Settings: a pill that fills with the v3 surface at rest (it sits on the canvas) and
+ * the raised ground when focused, edged in the line colour, with the accent ring when focused (the
+ * board's TvButton on the canvas). Its words are the text colour (the loss colour for `danger`),
+ * 500 at rest and 600 focused; `primary` is the ink pill, its words on-ink at 600. Its preferred
+ * flag follows the screen, as Focusable's does.
  */
 function Pill({
   testID,
@@ -75,6 +129,7 @@ function Pill({
   preferred = false,
   disabled = false,
   danger = false,
+  primary = false,
   onFocus,
   onBlur,
   onPress,
@@ -84,30 +139,51 @@ function Pill({
   preferred?: boolean
   disabled?: boolean
   danger?: boolean
+  primary?: boolean
   onFocus?: () => void
   onBlur?: () => void
   onPress: () => void
 }) {
   const { c } = useTheme()
+  const [focused, setFocused] = useState(false)
   return (
     <Focusable
       testID={testID}
       preferred={preferred}
       disabled={disabled}
-      onFocus={onFocus}
-      onBlur={onBlur}
+      onFocus={() => {
+        setFocused(true)
+        onFocus?.()
+      }}
+      onBlur={() => {
+        setFocused(false)
+        onBlur?.()
+      }}
       onPress={onPress}
-      restBorderColor={c.border}
-      style={[styles.pill, { backgroundColor: c.secondary }]}
+      restBorderColor={primary ? c.primary : c.border}
+      ringColor={c.ring}
+      style={[
+        styles.pill,
+        { backgroundColor: primary ? c.primary : focused ? c.secondary : c.card },
+      ]}
     >
-      <Text style={{ color: danger ? c.destructive : c.secondaryForeground }}>{label}</Text>
+      <Text
+        style={{
+          color: primary ? c.primaryForeground : danger ? c.destructive : c.foreground,
+          fontWeight: primary || focused ? '600' : '500',
+        }}
+      >
+        {label}
+      </Text>
     </Focusable>
   )
 }
 
 export default function SettingsRoute() {
   const router = useRouter()
-  const { c } = useTheme()
+  const { c, scheme } = useTheme()
+  /** The board's ground: the canvas, under the rows and the pills' surface. */
+  const canvas = tokens.roles[scheme].canvas
   const services = useServices()
   const { profile, markWiped } = useSignedInState()
   const theme = usePrefs((s) => s.theme)
@@ -283,9 +359,16 @@ export default function SettingsRoute() {
           ? SETTINGS_HINT.syncNowConfirming
           : SETTINGS_HINT[spot]
 
+  const openalgoVersion =
+    version.v ?? (version.asked ? SETTINGS_COPY.unknown : SETTINGS_COPY.checking)
+  /** A row's label, the sync time and the left-out lines: the secondary text colour. */
+  const label = { color: c.textSecondary }
+  /** The rule under a row: the line colour. */
+  const rule = { borderBottomColor: c.border }
+
   if (unreachable !== null) {
     return (
-      <Screen title={SETTINGS_COPY.title}>
+      <Screen title={SETTINGS_COPY.title} background={canvas}>
         <Text testID="settings-unreachable" accessibilityRole="alert">
           {SETTINGS_COPY.revokeFailed(unreachable)}
         </Text>
@@ -294,31 +377,36 @@ export default function SettingsRoute() {
             testID="settings-continue"
             label={SETTINGS_COPY.continue}
             preferred
+            primary
             onPress={() => router.replace('/server')}
           />
         </View>
         <View style={styles.fill} />
-        <Text testID="settings-hint" variant="caption" tone="muted" numberOfLines={1}>
-          {SETTINGS_HINT.continue}
+        <Text
+          testID="settings-hint"
+          variant="caption"
+          numberOfLines={1}
+          style={{ color: c.textSecondary }}
+        >
+          {hintWords(SETTINGS_HINT.continue, c)}
         </Text>
       </Screen>
     )
   }
 
   return (
-    <Screen title={SETTINGS_COPY.title}>
+    <Screen title={SETTINGS_COPY.title} background={canvas}>
       <ScrollView style={styles.fill} contentContainerStyle={styles.list}>
-        <Row id="settings-server" label={SETTINGS_COPY.server} value={profile.restOrigin} />
+        <Row id="settings-server" label={SETTINGS_COPY.server} value={profile.restOrigin} mono />
         <Row
           id="settings-openalgo"
           label={SETTINGS_COPY.openalgo}
-          value={version.v ?? (version.asked ? SETTINGS_COPY.unknown : SETTINGS_COPY.checking)}
+          value={openalgoVersion}
+          mono={startsWithDigit(openalgoVersion)}
         />
-        <Row id="settings-app" label={SETTINGS_COPY.app} value={APP_VERSION} />
-        <View style={styles.row}>
-          <Text tone="muted" style={styles.label}>
-            {SETTINGS_COPY.theme}
-          </Text>
+        <Row id="settings-app" label={SETTINGS_COPY.app} value={APP_VERSION} mono />
+        <View style={[styles.row, rule]}>
+          <Text style={[styles.label, label]}>{SETTINGS_COPY.theme}</Text>
           <Pill
             key={`theme:${themeFocus}`}
             testID="settings-theme"
@@ -329,14 +417,12 @@ export default function SettingsRoute() {
           />
         </View>
         {line === null ? null : (
-          <View style={[styles.row, styles.top]}>
-            <Text tone="muted" style={styles.label}>
-              {SETTINGS_COPY.chartSetup}
-            </Text>
+          <View style={[styles.row, styles.top, rule]}>
+            <Text style={[styles.label, label]}>{SETTINGS_COPY.chartSetup}</Text>
             <View style={styles.value}>
               <Text testID="settings-chart-setup">{line}</Text>
               {when === null ? null : (
-                <Text testID="settings-chart-when" variant="caption" tone="muted">
+                <Text testID="settings-chart-when" variant="caption" style={label}>
                   {when}
                 </Text>
               )}
@@ -360,13 +446,13 @@ export default function SettingsRoute() {
           </View>
         )}
         {leftOut.length === 0 ? null : (
-          <View style={[styles.row, styles.top]}>
-            <Text testID="settings-left-out-title" tone="muted" style={styles.label}>
+          <View style={[styles.row, styles.top, rule]}>
+            <Text testID="settings-left-out-title" style={[styles.label, label]}>
               {SETTINGS_COPY.leftOut}
             </Text>
             <View style={styles.value}>
               {leftOut.map((text, i) => (
-                <Text key={text} testID={`settings-left-out-${i}`} variant="caption">
+                <Text key={text} testID={`settings-left-out-${i}`} variant="caption" style={label}>
                   {text}
                 </Text>
               ))}
@@ -377,14 +463,14 @@ export default function SettingsRoute() {
           <Text
             testID="settings-error"
             accessibilityRole="alert"
-            style={[styles.line, { color: c.destructive }]}
+            style={[styles.line, styles.strong, { color: c.destructive }]}
           >
             {error}
           </Text>
         ) : null}
         {confirming ? (
           <>
-            <Text testID="settings-confirm" style={styles.line}>
+            <Text testID="settings-confirm" style={[styles.line, styles.strong]}>
               {SETTINGS_COPY.confirm}
             </Text>
             <View style={styles.actions}>
@@ -419,8 +505,13 @@ export default function SettingsRoute() {
           </View>
         )}
       </ScrollView>
-      <Text testID="settings-hint" variant="caption" tone="muted" numberOfLines={1}>
-        {hint}
+      <Text
+        testID="settings-hint"
+        variant="caption"
+        numberOfLines={1}
+        style={{ color: c.textSecondary }}
+      >
+        {hintWords(hint, c)}
       </Text>
     </Screen>
   )
@@ -430,9 +521,17 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   // the focus grow (1.05) of a pill at the list's edge is never cut
   list: { paddingVertical: spacing.xs, paddingHorizontal: spacing.sm },
-  row: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm },
+  // a rule in the line colour under each row, as the board draws them
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: spacing.sm,
+    borderBottomWidth: 1,
+  },
   top: { alignItems: 'flex-start' },
   label: { width: 280 },
+  mono: { fontFamily: 'monospace' },
+  strong: { fontWeight: '500' },
   value: { flex: 1, gap: spacing.xs },
   inline: { flexDirection: 'row', marginTop: spacing.xs },
   line: { marginTop: spacing.md },
