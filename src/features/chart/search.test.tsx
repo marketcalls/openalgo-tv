@@ -731,6 +731,60 @@ describe.each(['light', 'dark'] as const)(
       )
     })
 
+    /**
+     * Each span of the hint line with the size it is drawn at: its own fontSize, else the nearest
+     * one above it up to the line (a nested React Native Text takes its line's size unless its own
+     * style sets one).
+     */
+    const hintSpanSizes = () => {
+      type Host = {
+        type: unknown
+        parent: Host | null
+        children: (Host | string)[]
+        props: { style?: unknown }
+      }
+      const line = screen.getByTestId('search-hint') as unknown as Host
+      const sizeOf = (n: Host): unknown => {
+        for (let at: Host | null = n; at !== null; at = at.parent) {
+          const own = typeof at.type === 'string' ? styleOf(at).fontSize : undefined
+          if (own !== undefined || at === line) return own
+        }
+        return undefined
+      }
+      const spans: { text: string; fontSize: unknown }[] = []
+      const walk = (n: Host) => {
+        const kids = n.children ?? []
+        if (
+          typeof n.type === 'string' &&
+          kids.length > 0 &&
+          kids.every((k) => typeof k === 'string')
+        ) {
+          spans.push({ text: kids.join(''), fontSize: sizeOf(n) })
+          return
+        }
+        for (const k of kids) if (typeof k !== 'string') walk(k)
+      }
+      for (const k of line.children) if (typeof k !== 'string') walk(k)
+      return spans
+    }
+
+    test("every span of the hint line is drawn at the line's caption size, 16 sp: the keys, the actions and the dots (review finding I)", async () => {
+      await open({ watchlists: fakeWatchlists(WEB, 'banks') })
+      const atCaption = () => {
+        expect(styleOf(screen.getByTestId('search-hint')).fontSize).toBe(textSize.caption)
+        const spans = hintSpanSizes()
+        expect(spans.map((s) => s.text).join('')).toBe(hint())
+        expect(spans.length).toBeGreaterThan(1)
+        expect(spans).toEqual(spans.map((s) => ({ text: s.text, fontSize: textSize.caption })))
+      }
+      // the field's hint, then a row's
+      expect(hint()).toBe(SEARCH_HINT.fieldWatchlist)
+      atCaption()
+      await focus('search-row-NSE-HDFCBANK')
+      expect(hint()).toBe(SEARCH_HINT.list)
+      atCaption()
+    })
+
     test('a row is its words in the board roles: symbol in the text colour, dots tertiary, exchange and name secondary', async () => {
       await open({ watchlists: fakeWatchlists(WEB, 'banks') })
       const rowNode = screen.getByTestId('search-row-NSE-HDFCBANK')

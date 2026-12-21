@@ -42,7 +42,7 @@
 // back at that key.
 import { type Href, useRouter } from 'expo-router'
 import { Fragment, useCallback, useMemo, useRef, useState } from 'react'
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { ScrollView, Text as Span, StyleSheet, View } from 'react-native'
 import { useWatchlists, type WatchlistsState, type WebList } from '~/core/watchlists/contract'
 import {
   distinctRows,
@@ -100,6 +100,8 @@ const NO_ROWS: readonly Row[] = []
  * The hint line's words, as the board sets them: parts separated by a tertiary " · ", each part
  * split at its first ": " so the key before the colon is bold in the text colour and the action
  * after it in the secondary. The words are the same as the string's; only their colours differ.
+ * The spans are plain React Native Text, as settings sets them, so they keep the line's caption
+ * size: the app's Text would set its body size on each (review finding I).
  */
 function hintWords(
   text: string,
@@ -111,9 +113,9 @@ function hintWords(
     const rest = at > 0 ? part.slice(at + 1) : part
     return (
       <Fragment key={part}>
-        {i > 0 ? <Text style={{ color: c.mutedForeground }}>{' · '}</Text> : null}
-        {key !== '' ? <Text style={{ color: c.foreground, fontWeight: '600' }}>{key}</Text> : null}
-        <Text style={{ color: c.textSecondary }}>{rest}</Text>
+        {i > 0 ? <Span style={{ color: c.mutedForeground }}>{' · '}</Span> : null}
+        {key !== '' ? <Span style={{ color: c.foreground, fontWeight: '600' }}>{key}</Span> : null}
+        <Span style={{ color: c.textSecondary }}>{rest}</Span>
       </Fragment>
     )
   })

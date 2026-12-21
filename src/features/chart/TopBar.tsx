@@ -15,9 +15,11 @@
 //   ever does (Milestone 3, task 9b, from the owner's TV: beside NATURALGAS 325 CE 23 Dec the chart
 //   type read "Can...", although Roboto's widths said the row fit, so the TV's words are wider). The
 //   pane menu's title names the contract whole. Until task 9b the symbol kept its width and the
-//   chart type gave it up (task 9b fix round 1, task 10, C5). Measured in Roboto, and with words a
-//   tenth wider, the longest options and any chart type the library has leave every other button
-//   whole on the screen (screen.test.tsx).
+//   chart type gave it up (task 9b fix round 1, task 10, C5). Measured in the faces the TV draws
+//   (Droid Sans Mono for the symbol and the interval, Roboto for the rest), and with words a tenth
+//   wider, the longest options and any chart type the library has leave every other button whole
+//   on the screen; a weekly NIFTY option fits whole in the monospace face, about 798 of the 808 dp
+//   (screen.test.tsx; review finding J).
 // - `focus` makes one button the preferred view again (a new `n`), so it takes the focus: the
 //   Layout menu or a pane menu panel closed, or the remote's Menu key asked for the top bar. The
 //   flag is decided as the button is made (TvButton, fix round 1): a value button dimmed while the

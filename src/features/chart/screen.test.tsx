@@ -63,7 +63,7 @@ import type { Route, ScriptedReply } from '../../../test/helpers/fakeFetch'
 import { AUTH_OK } from '../../../test/helpers/fakeSocket'
 import { memoryKV } from '../../../test/helpers/memoryKV'
 import { DEVICE_NAME, endpointsFor, ORIGIN, seedSignedIn } from '../../../test/helpers/signedIn'
-import { flexRow, textWidth } from '../../../test/helpers/textWidth'
+import { flexRow, monoWidth, textWidth } from '../../../test/helpers/textWidth'
 import { optionChainHref, watchlistHref } from './away'
 import { ChartScreen, MENU_CLOSE_WAIT_MS, SEARCH_OPEN_GUARD_MS } from './ChartScreen'
 import {
@@ -673,7 +673,7 @@ describe('a page that does not load', () => {
     expect(look).toMatchObject({
       borderRadius: 8,
       backgroundColor: tokens.dark.secondary,
-      borderWidth: 2,
+      borderWidth: 3,
       borderColor: tokens.dark.border,
     })
     expect(text('chart-reload')).toBe('Reload')
@@ -1240,7 +1240,7 @@ describe('a pane in trouble (task 7b)', () => {
     const PILL = {
       borderRadius: 8,
       backgroundColor: tokens.dark.secondary,
-      borderWidth: 2,
+      borderWidth: 3,
       borderColor: tokens.dark.border,
     }
     await setup()
@@ -2093,7 +2093,7 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
       {},
       ...[screen.getByTestId('chart-tool-zoom-in').props.style].flat(9),
     ) as Record<string, unknown>
-    expect(style).toMatchObject({ borderWidth: 2, borderColor: tokens.dark.ring })
+    expect(style).toMatchObject({ borderWidth: 3, borderColor: tokens.dark.ring })
     expect(hint()).toBe(HINT_COPY.toolbar)
     // Left and Right move along the row: every hint in it says so (Milestone 3, task 5)
     expect(HINT_COPY.toolbar).toBe('OK: apply · Left/Right: move · Up: back to the chart')
@@ -2297,7 +2297,7 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
         expect.objectContaining({
           borderRadius: 8,
           backgroundColor: tokens.roles.dark.surface,
-          borderWidth: 2,
+          borderWidth: 3,
           borderColor: tokens.dark.border,
         }),
       ])
@@ -2309,7 +2309,7 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
         expect.objectContaining({
           borderRadius: 8,
           backgroundColor: tokens.roles.dark.surface,
-          borderWidth: 2,
+          borderWidth: 3,
           borderColor: tokens.dark.border,
         }),
       ])
@@ -2608,7 +2608,7 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
           expect.objectContaining({
             borderRadius: 8,
             backgroundColor: tokens.roles.dark.surface,
-            borderWidth: 2,
+            borderWidth: 3,
             borderColor: tokens.dark.border,
           }),
         ])
@@ -3311,18 +3311,54 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
       { id: 'hlc-area', name: 'HLC area' },
       { id: 'baseline', name: 'Baseline' },
     ]
+    /** The style a pill's words are drawn with: the host Text under it that holds them. */
+    function wordsLook(id: string): Record<string, unknown> {
+      type Host = { type: unknown; children: (Host | string)[]; props: { style?: unknown } }
+      const find = (n: Host): Host | null => {
+        const kids = n.children ?? []
+        if (
+          typeof n.type === 'string' &&
+          kids.length > 0 &&
+          kids.every((k) => typeof k === 'string')
+        )
+          return n
+        for (const k of kids) {
+          const found = typeof k === 'string' ? null : find(k)
+          if (found !== null) return found
+        }
+        return null
+      }
+      const words = find(screen.getByTestId(id) as unknown as Host)
+      return Object.assign({}, ...[words?.props.style].flat(9)) as Record<string, unknown>
+    }
     /**
-     * The top bar as the TV lays it out (jest lays nothing out; test/helpers/textWidth measures in
-     * Roboto at body size): each button is its words plus its padding and ring, gives up width as
-     * its style says and never goes below its padding and ring; the row is the 960 dp screen inside
-     * the safe area, less the gaps and the spacer at its least.
+     * What a pill's words measure in the face they are drawn in (review finding J): the monospace
+     * role is Android's `monospace`, Droid Sans Mono (0.6 em a glyph, test/helpers/textWidth
+     * monoWidth), any other the default sans, Roboto (textWidth). The type is never shrunk to fit:
+     * every pill's words are at the body size.
+     */
+    function wordsWidth(id: string): number {
+      const w = wordsLook(id)
+      expect([id, w.fontSize]).toEqual([id, size.body])
+      const tracking = Number(w.letterSpacing ?? 0)
+      if (w.fontFamily === 'monospace') return monoWidth(text(id), size.body, tracking)
+      // a face or a tracking the tables do not know is not measured as Roboto
+      expect([id, w.fontFamily, tracking]).toEqual([id, undefined, 0])
+      return textWidth(text(id), size.body)
+    }
+    /**
+     * The top bar as the TV lays it out (jest lays nothing out; test/helpers/textWidth measures each
+     * pill's words in its face at body size, wordsWidth): each button is its words plus its padding
+     * and ring, gives up width as its style says and never goes below its padding and ring; the row
+     * is the 960 dp screen inside the safe area, less the gaps and the spacer at its least.
      */
     function topBarLaidOut(wider = 1) {
-      const boxes = BAR.map((id) => {
+      const words = BAR.map(wordsWidth)
+      const boxes = BAR.map((id, i) => {
         const s = look(id)
         const edge = 2 * Number(s.paddingHorizontal) + 2 * Number(s.borderWidth)
         return {
-          basis: wider * textWidth(text(id), size.body) + edge,
+          basis: wider * (words[i] ?? 0) + edge,
           shrink: Number(s.flexShrink ?? 0),
           min: Math.max(Number(s.minWidth ?? 0), edge),
         }
@@ -3340,7 +3376,7 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
         spacerMin
       const widths = flexRow(boxes, room)
       const whole = BAR.filter((_, i) => (widths[i] ?? 0) >= (boxes[i]?.basis ?? 0) - 0.01)
-      return { whole, used: widths.reduce((sum, w) => sum + w, 0), room }
+      return { whole, used: widths.reduce((sum, w) => sum + w, 0), room, words }
     }
 
     // Task 9b, from the owner's TV (08ffe70): beside NATURALGAS 325 CE 23 Dec the chart type read
@@ -3370,7 +3406,7 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
       expect(words.props.ellipsizeMode ?? 'tail').toBe('tail')
     })
 
-    test('measured in Roboto on the 960 dp screen, with the longest options the app can show beside every chart type the library has, every pill but the symbol stays whole and the row fits (C1; task 10, C5; task 9b)', async () => {
+    test('measured in the faces the TV draws (Droid Sans Mono for the symbol and the interval, Roboto for the rest) on the 960 dp screen, with the longest options the app can show beside every chart type the library has, every pill but the symbol stays whole and the row fits (C1; task 10, C5; task 9b; review finding J)', async () => {
       await readyOnFour('p0', { catalog: { chartTypes: LIBRARY_CHART_TYPES, studies: [] } })
       const LONG = [
         ['MIDCPNIFTY30DEC2613250PE', 'NFO', 'MIDCPNIFTY 13250 PE 30 Dec'],
@@ -3405,7 +3441,7 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
             ]),
           ])
           expect([symbol, t.id, used <= room + 0.01]).toEqual([symbol, t.id, true])
-          // and words wider than Roboto's by a tenth (the TV's) still cut only the symbol
+          // and words wider than the tables' by a tenth (the TV's) still cut only the symbol
           const wide = topBarLaidOut(1.1)
           expect([symbol, t.id, wide.whole]).toEqual([
             symbol,
@@ -3421,13 +3457,22 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
           expect([symbol, t.id, wide.used <= wide.room + 0.01]).toEqual([symbol, t.id, true])
         }
       }
-      // a weekly NIFTY option at Candles and 15m: every word whole, nothing gives up width
+      // a weekly NIFTY option at Candles and 15m: every word whole, nothing gives up width, in the
+      // monospace face too (about 798 of the 808 dp)
       await event({
         name: 'pane',
         pane: { ...four(0), symbol: 'NIFTY02DEC2626000CE', exchange: 'NFO', interval: '15m' },
       })
       const weekly = topBarLaidOut()
+      // the symbol and the interval are drawn in the monospace face and measured in it (review
+      // finding J): Droid Sans Mono, 0.6 em a glyph, not Roboto's widths
+      expect(text('topbar-symbol')).toBe('NIFTY 26000 CE 2 Dec')
+      expect(weekly.words.slice(0, 2)).toEqual([
+        monoWidth('NIFTY 26000 CE 2 Dec', size.body),
+        monoWidth('15m', size.body),
+      ])
       expect(weekly.whole).toEqual(BAR)
+      expect(weekly.used).toBeLessThanOrEqual(weekly.room)
       // the room the six buttons share: 960 dp less the safe area, six gaps and the spacer
       expect(weekly.room).toBe(960 - 2 * 48 - 6 * 8 - 8)
     })
@@ -3438,7 +3483,7 @@ describe('inside a pane, and the chart tools (task 8, rulings M2-R16 and M2-R17)
       expect(look('chart-sync-now')).toMatchObject({
         borderRadius: 8,
         backgroundColor: tokens.dark.secondary,
-        borderWidth: 2,
+        borderWidth: 3,
         borderColor: tokens.dark.border,
       })
       expect(text('chart-sync-now')).toBe('Sync now')
