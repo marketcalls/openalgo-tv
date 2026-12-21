@@ -14,8 +14,7 @@ import { saveSignIn } from '~/features/onboarding/saveSignIn'
 import { useServerSubmit } from '~/features/onboarding/useServerSubmit'
 import { Text } from '~/ui/Text'
 import { useTheme } from '~/ui/theme'
-import { spacing } from '~/ui/tokens'
-import { Screen } from '~/ui/tv/Screen'
+import { TvFrame } from '~/ui/tv/TvFrame'
 
 export default function DeviceRoute() {
   const { draft, deps } = useOnboarding()
@@ -78,7 +77,7 @@ export default function DeviceRoute() {
   }
 
   return (
-    <Screen title="Sign in with a code">
+    <TvFrame title="Sign in with a code" hint="" gap={32}>
       {problem ? (
         <Text testID="device-error" style={[styles.problem, { color: c.destructive }]}>
           {problem}
@@ -96,8 +95,11 @@ export default function DeviceRoute() {
           setProblem(DEVICE_COPY.gone)
         }}
       />
-    </Screen>
+    </TvFrame>
   )
 }
 
-const styles = StyleSheet.create({ problem: { marginBottom: spacing.sm } })
+// The error line is the loss colour on the board's type: 24 over 32, medium weight.
+const styles = StyleSheet.create({
+  problem: { fontSize: 24, lineHeight: 32, fontWeight: '500', marginBottom: 8 },
+})

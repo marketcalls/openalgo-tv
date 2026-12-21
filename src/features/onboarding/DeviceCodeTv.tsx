@@ -23,8 +23,7 @@ import { log } from '~/core/log/logger'
 import { QrCode } from '~/ui/QrCode'
 import { Text } from '~/ui/Text'
 import { useTheme } from '~/ui/theme'
-import { spacing } from '~/ui/tokens'
-import { Focusable } from '~/ui/tv/Focusable'
+import { TvButton } from '~/ui/tv/TvButton'
 import {
   DEVICE_COPY,
   deviceScopesLine,
@@ -36,7 +35,8 @@ import {
 import { type PollStatus, startDevicePoll } from './devicePoll'
 
 const TAG = 'device-sign-in'
-export const DEVICE_QR_SIZE = 220
+// The white square of the QR, 472 dp on the board (the 440 dp code and its 16 dp margin).
+export const DEVICE_QR_SIZE = 472
 
 type Stage =
   | { kind: 'starting' }
@@ -214,7 +214,8 @@ export function DeviceCodeTv({
     return () => sub.remove()
   }, [])
 
-  const muted = [styles.small, { color: c.mutedForeground }]
+  // The board's secondary words (Paper text 2): the scopes line, the expiry and the status.
+  const muted = [styles.small, { color: c.textSecondary }]
   const left = () => {
     switch (stage.kind) {
       case 'starting':
@@ -224,11 +225,11 @@ export function DeviceCodeTv({
         return (
           <>
             <Text style={styles.lead}>{DEVICE_COPY.open}</Text>
-            <Text testID="device-link" variant="heading">
+            <Text testID="device-link" style={styles.link}>
               {a.verificationUri}
             </Text>
             <Text style={styles.lead}>{DEVICE_COPY.enter}</Text>
-            <Text testID="device-code" variant="code" numberOfLines={1} style={styles.code}>
+            <Text testID="device-code" numberOfLines={1} style={styles.code}>
               {groupedCode(a.userCode)}
             </Text>
           </>
@@ -288,7 +289,7 @@ export function DeviceCodeTv({
         {deviceScopesLine(endpoints)}
       </Text>
       <View style={styles.bottom}>
-        <Text testID="device-expiry" tone="muted" style={styles.expiry}>
+        <Text testID="device-expiry" style={[styles.expiry, { color: c.textSecondary }]}>
           {stage.kind === 'polling'
             ? expiresInText(
                 stage.authorization.receivedAt + stage.authorization.expiresInS * 1000 - clock,
@@ -296,47 +297,61 @@ export function DeviceCodeTv({
             : ''}
         </Text>
         {stage.kind === 'polling' ? (
-          <Text testID="device-status" tone="muted" style={styles.status}>
+          <Text testID="device-status" style={[styles.status, { color: c.textSecondary }]}>
             {stage.status === 'retrying' ? DEVICE_COPY.stillTrying : DEVICE_COPY.waiting}
           </Text>
         ) : null}
         <View style={styles.actions}>
           {canRestart ? (
-            <Focusable
+            <TvButton
               // a new element on each stage, so the screen's one preferred focus lands on it
-              key={stage.kind}
+              key={`${stage.kind}-restart`}
               testID="device-restart"
+              label={DEVICE_COPY.restart}
               preferred
               onPress={restart}
-            >
-              <Text style={styles.button}>{DEVICE_COPY.restart}</Text>
-            </Focusable>
+            />
           ) : null}
-          <Focusable
+          <TvButton
+            // remade on each stage too: its preferred focus is read as it is made
+            key={`${stage.kind}-server`}
             testID="device-change-server"
+            label={DEVICE_COPY.changeServer}
             preferred={!canRestart}
             disabled={stage.kind === 'approved'}
             onPress={() => changeServer()}
-          >
-            <Text style={styles.button}>{DEVICE_COPY.changeServer}</Text>
-          </Focusable>
+          />
         </View>
       </View>
     </View>
   )
 }
 
+// The board's type and spacing (Paper: Code, Live light and Live dark, OpenAlgo TV v3). Monospace is
+// the system's; the board's Geist Mono is not bundled in the app.
 const styles = StyleSheet.create({
-  body: { flex: 1, justifyContent: 'space-between' },
-  columns: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.xl },
-  left: { flex: 1, gap: spacing.sm },
-  right: { alignItems: 'center' },
-  lead: { fontSize: 20 },
-  code: { letterSpacing: 4, marginTop: spacing.md },
-  small: { fontSize: 16 },
-  bottom: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.md },
-  expiry: { flexShrink: 1 },
-  status: { flex: 1 },
-  actions: { flexDirection: 'row', gap: spacing.md, marginLeft: 'auto' },
-  button: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  body: { flex: 1, justifyContent: 'space-between', gap: 24 },
+  columns: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 64 },
+  left: { flex: 1, flexBasis: 0, gap: 16 },
+  right: { alignItems: 'center', flexShrink: 0 },
+  lead: { fontSize: 30, lineHeight: 40 },
+  link: {
+    fontFamily: 'monospace',
+    fontSize: 44,
+    lineHeight: 56,
+    fontWeight: '500',
+  },
+  code: {
+    fontFamily: 'monospace',
+    fontSize: 96,
+    lineHeight: 112,
+    fontWeight: '600',
+    letterSpacing: 5.76,
+    paddingTop: 16,
+  },
+  small: { fontSize: 24, lineHeight: 32 },
+  bottom: { flexDirection: 'row', alignItems: 'center', gap: 32, minHeight: 64 },
+  expiry: { flexShrink: 1, fontSize: 24, lineHeight: 32 },
+  status: { flex: 1, fontSize: 24, lineHeight: 32 },
+  actions: { flexDirection: 'row', gap: 32, marginLeft: 'auto' },
 })
