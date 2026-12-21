@@ -103,20 +103,22 @@ describe('intervals', () => {
 })
 
 describe('theme', () => {
-  test('BUY is blue and SELL orange in both schemes (v3)', () => {
+  test('candles rise in profit green and fall in loss red; BUY is blue and SELL orange (v3)', () => {
     for (const scheme of ['dark', 'light'] as const) {
       const theme = chartTheme(scheme)
       const base = scheme === 'dark' ? darkTheme : lightTheme
       const trade = tokens.trade[scheme]
+      // The v3 chart boards draw candles, wicks, volume and the last-price tag in profit and
+      // loss, and only the trade layer (order lines) in buy and sell.
       expect(theme).toMatchObject({
         buy: trade.buy,
-        upColor: trade.buy,
-        wickUpColor: trade.buy,
-        lastPriceUp: trade.buy,
+        upColor: trade.profit,
+        wickUpColor: trade.profit,
+        lastPriceUp: trade.profit,
         sell: trade.sell,
-        downColor: trade.sell,
-        wickDownColor: trade.sell,
-        lastPriceDown: trade.sell,
+        downColor: trade.loss,
+        wickDownColor: trade.loss,
+        lastPriceDown: trade.loss,
         profit: trade.profit,
         loss: trade.loss,
         background: tokens[scheme].background,
@@ -129,6 +131,8 @@ describe('theme', () => {
     }
     expect(tokens.trade.dark.buy).toBe('#5ea1ff')
     expect(tokens.trade.light.sell).toBe('#c14900')
+    expect(chartTheme('dark').upColor).toBe('#3ddf7d')
+    expect(chartTheme('light').downColor).toBe('#cd1622')
   })
 })
 

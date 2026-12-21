@@ -523,7 +523,7 @@ test('a grid whose settings all apply sends no `settingsRefused`', async () => {
   expect(page.info()).not.toHaveProperty('settingsRefused')
 })
 
-test("a pane saved with widget.theme light still draws BUY blue and SELL orange in the TV's dark scheme", async () => {
+test("a pane saved with widget.theme light still draws the TV's dark-scheme candles and BUY/SELL", async () => {
   const init = fixtureGridInit()
   const ws = clone(init.workspace) as Obj & { panes: Array<Obj & { settings: Obj }> }
   // the active pane's theme is the one the library would give every chart
@@ -537,21 +537,23 @@ test("a pane saved with widget.theme light still draws BUY blue and SELL orange 
       cell.id,
       expect.objectContaining({
         background: tokens.dark.background,
-        upColor: trade.buy,
-        downColor: trade.sell,
-        wickUpColor: trade.buy,
-        wickDownColor: trade.sell,
+        upColor: trade.profit,
+        downColor: trade.loss,
+        wickUpColor: trade.profit,
+        wickDownColor: trade.loss,
         buy: trade.buy,
         sell: trade.sell,
       }),
     ])
   }
+  expect(trade.profit).toBe('#3ddf7d')
+  expect(trade.loss).toBe('#ff5e5e')
   expect(trade.buy).toBe('#5ea1ff')
   expect(trade.sell).toBe('#fe973b')
   expect(page.grid().theme()).toBe('dark')
 })
 
-test('a new scheme restyles every cell, BUY blue and SELL orange in both', async () => {
+test("a new scheme restyles every cell in that scheme's candle and BUY/SELL colours", async () => {
   const page = await mountGrid({ scheme: 'dark' })
   page.push(GRID_TOPICS.init, fixtureGridInit() as unknown as JSONValue)
   await waitFor(page.ready)
@@ -559,8 +561,10 @@ test('a new scheme restyles every cell, BUY blue and SELL orange in both', async
   for (const cell of page.grid().cells()) {
     expect(cell.widget.chart.theme()).toMatchObject({
       background: tokens.light.background,
-      upColor: tokens.trade.light.buy,
-      downColor: tokens.trade.light.sell,
+      upColor: tokens.trade.light.profit,
+      downColor: tokens.trade.light.loss,
+      buy: tokens.trade.light.buy,
+      sell: tokens.trade.light.sell,
     })
   }
 })
