@@ -26,6 +26,8 @@ design draws them. It installs over 0.2.0, 0.1.2, 0.1.1 and 0.1.0 with no new si
 [the 0.2.1 notes](docs/releases/v0.2.1.md)). The design is in
 [docs/superpowers/specs/2026-11-30-openalgo-tv-design.md](docs/superpowers/specs/2026-11-30-openalgo-tv-design.md).
 
+The product requirements, the BDD specification and an index of the docs folder are in [docs/README.md](docs/README.md).
+
 ## Requirements
 
 - OpenAlgo 2.0.3.7 or later with device sign-in turned on under Admin, Device sign-in. Web watchlists on the TV need
