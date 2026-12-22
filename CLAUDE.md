@@ -17,6 +17,15 @@ openalgo-mobile's engineering practices, adapted for the TV.
 - **BUY is blue and SELL is orange** wherever a direction is shown (the v3 palette, owner decision 21 Dec 2026).
   **PROFIT is green and LOSS is red.**
 
+## Markets: India today, crypto now, global next
+
+OpenAlgo has Indian brokers, two crypto brokers (Delta Exchange, and CoinDCX since 18 Dec 2026), and global brokers
+such as IBKR and Alpaca are planned upstream. The TV only charts, but a chart carries market assumptions too: price
+grouping and decimals, currency signs, the time axis's zone and the session calendars. Add no new India-only
+assumption (a hard-coded `₹`, `en-IN` lakh grouping, `Asia/Kolkata`, an IST session table, an NSE or NIFTY default):
+take it from the instrument or the server's market calendars, and keep any India value that has no source yet in one
+named place so it can be swapped. openalgo-mobile's `CLAUDE.md` has the same rule.
+
 ## Security rules (never break these)
 
 - The device token and refresh token live only in the Android Keystore through expo-secure-store. They never reach the
