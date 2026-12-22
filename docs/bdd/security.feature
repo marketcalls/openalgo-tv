@@ -17,17 +17,17 @@ Feature: Charting only, and no secret leaves its place
     And the marker is written after it
     And clearing deletes the marker first, then the tokens
 
-  @TV-SE-02 @unit:src/core/log/logger.test.ts @unit:src/core/watchlists/controller.test.ts @unit:src/core/credentials/status.test.ts
+  @TV-SE-02 @unit:src/core/log/logger.test.ts @unit:src/core/watchlists/controller.test.ts @unit:src/core/credentials/status.test.ts @unit:src/features/chart/tvDesk.test.ts
   Scenario: Tokens never reach a log or a stored copy
     When the app logs, or keeps a copy of chart setup or watchlists
     Then no token is in it
 
-  @TV-SE-02 @unit:test/config.test.ts
+  @TV-SE-02 @unit:test/config.test.ts @code:app.config.ts
   Scenario: Nothing is backed up and no risky permission is held
     Then the app's config sets allowBackup to false
-    And it blocks RECORD_AUDIO, storage access and SYSTEM_ALERT_WINDOW
+    And it blocks RECORD_AUDIO, storage and media image access and SYSTEM_ALERT_WINDOW
 
-  @TV-SE-03 @unit:src/dom/web/web.test.ts @unit:src/dom/bridge/domHost.test.tsx @script:scripts/patch-dom-webview.test.mjs @script:scripts/check-dom-export.test.mjs
+  @TV-SE-03 @unit:src/dom/web/web.test.ts @unit:src/dom/bridge/domHost.test.tsx @unit:src/features/chart/screen.test.tsx @script:scripts/patch-dom-webview.test.mjs @script:scripts/check-dom-export.test.mjs
   Scenario: The chart page holds no secret and cannot leave its bundle
     Given the chart's WebView
     Then it runs under a policy with no eval, no blob: scripts and no workers
@@ -56,8 +56,9 @@ Feature: Charting only, and no secret leaves its place
     When a logcat dump from the TV is scanned
     Then a refresh token, a Bearer credential or a 64-hex run is reported by line number only
 
-  @TV-SE-07 @unit:src/features/account/signOut.test.ts @manual
+  @TV-SE-07 @unit:src/core/auth/session.test.ts @manual
   Scenario: A lost TV is signed out from the web
     Given the trader lost the TV
     When the trader signs it out on OpenAlgo web's Connected devices page
     Then the TV's sign-in ends on the server
+    And at its next token refresh the TV deletes its tokens and goes to the server step

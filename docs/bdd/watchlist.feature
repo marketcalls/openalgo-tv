@@ -5,7 +5,7 @@ Feature: Watchlist tiles and market depth
   I move across live tiles, see the focused symbol's depth, and open any symbol's chart
 
   Background:
-    Given the TV is signed in to OpenAlgo 2.0.3.9 or later with "read:market read:charts"
+    Given the TV is signed in
     And the trader has watchlists on OpenAlgo web
 
   @TV-WL-01 @unit:test/appRoutes.test.tsx @unit:src/features/chart/screen.test.tsx @unit:src/features/watchlist/watchlist.test.tsx
@@ -18,6 +18,7 @@ Feature: Watchlist tiles and market depth
 
   @TV-WL-02 @unit:src/features/watchlist/watchlist.test.tsx @unit:src/core/watchlists/controller.test.ts
   Scenario: The web's lists are tabs in the web's order
+    Given the server runs OpenAlgo 2.0.3.9 or later and the TV was signed in with "read:market read:charts"
     When the watchlist opens
     Then each web watchlist is a tab, in the web's order
     And the shown list is a filled pill
@@ -34,11 +35,11 @@ Feature: Watchlist tiles and market depth
     Then the line under the tabs reads "<line>"
 
     Examples:
-      | case                                                     | line                                                                     |
-      | the server has no web watchlists route                   | Update OpenAlgo to 2.0.3.9 to see your web watchlists                    |
-      | the TV was signed in without Charts                      | Sign this TV in again with Charts ticked to see your web watchlists      |
-      | the first read fails with no copy on the TV              | Could not fetch your web watchlists: showing the default list            |
-      | a refresh fails with a copy on the TV                    | Could not refresh your web watchlists: showing the last ones fetched     |
+      | case                                                            | line                                                                 |
+      | the server has no web watchlists route                          | Update OpenAlgo to 2.0.3.9 to see your web watchlists                |
+      | the TV was signed in without Charts, on a server with the route | Sign this TV in again with Charts ticked to see your web watchlists  |
+      | the first read fails with no copy on the TV                     | Could not fetch your web watchlists: showing the default list        |
+      | a refresh fails with a copy on the TV                           | Could not refresh your web watchlists: showing the last ones fetched |
 
   @TV-WL-02 @unit:src/features/watchlist/watchlist.test.tsx
   Scenario: A failed read offers Try again
@@ -54,7 +55,7 @@ Feature: Watchlist tiles and market depth
     Then one tab reads "Default list"
     And it holds NIFTY, BANKNIFTY, SENSEX, RELIANCE, HDFCBANK, INFY, TCS, ICICIBANK and SBIN
 
-  @TV-WL-04 @unit:src/core/watchlists/controller.test.ts @unit:src/core/services/services.test.ts
+  @TV-WL-04 @unit:src/core/watchlists/controller.test.ts
   Scenario Outline: What a read's answer does to the TV's copy
     When the lists read is answered <answer>
     Then the TV's copy is <copy>
@@ -86,7 +87,7 @@ Feature: Watchlist tiles and market depth
     And each tile shows the symbol in bold, its detail, the live price, the change with its percentage and the day's range bar
     And a tile with no quote reads "--"
 
-  @TV-WL-05 @unit:src/features/watchlist/seed.test.tsx
+  @TV-WL-05 @unit:src/features/watchlist/seed.test.tsx @unit:src/features/watchlist/watchlist.test.tsx
   Scenario: Tiles have a price before the first tick
     When rows of tiles mount
     Then one batched multiquotes read seeds them
@@ -170,9 +171,9 @@ Feature: Watchlist tiles and market depth
     Then <result>
 
     Examples:
-      | place                 | key   | result                                              |
-      | a tile in the top row | Up    | the shown list's tab has the focus                  |
-      | a tile                | Menu  | the shown list's tab has the focus                  |
-      | a list tab            | Down  | the list's first tile has the focus                 |
+      | place                 | key   | result                                                     |
+      | a tile in the top row | Up    | the shown list's tab has the focus                         |
+      | a tile                | Menu  | the shown list's tab has the focus                         |
+      | a list tab            | OK    | its list shows at once and its first tile has the focus    |
       | a list tab            | Right | the next tab has the focus and its list shows after 300 ms |
-      | a tile                | Back  | the chart is in front                               |
+      | a tile                | Back  | the chart is in front                                      |

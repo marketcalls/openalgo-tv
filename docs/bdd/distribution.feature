@@ -27,7 +27,7 @@ Feature: Distribution and release
     Given the app's config names version 0.2.1 and version code 5
     Then CI's APK and App Bundle checks want 0.2.1 and 5, never a fixed value or a run number
 
-  @TV-DS-02 @script:scripts/release.test.mjs
+  @TV-DS-03 @script:scripts/release.test.mjs
   Scenario: The target SDK is Play's floor
     Then the TV builds at target SDK 36
 

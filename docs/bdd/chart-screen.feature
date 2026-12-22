@@ -23,7 +23,7 @@ Feature: The chart screen
     And Android leaves the app
     And the TV stays signed in
 
-  @TV-CH-02 @unit:src/features/chart/screen.test.tsx @unit:src/features/chart/PaneOverlay.test.tsx @unit:src/features/chart/overlay.test.ts
+  @TV-CH-02 @unit:src/features/chart/screen.test.tsx @unit:src/features/chart/PaneOverlay.test.tsx @unit:src/features/chart/overlay.test.ts @script:scripts/patch-dom-webview.test.mjs
   Scenario: Each cell has a focusable overlay and the page itself never takes the focus
     Given the page reports four cells
     Then four overlays lie on the scaled cell rectangles
@@ -58,7 +58,7 @@ Feature: The chart screen
       | Menu  | opens the pane menu                                                  |
       | Back  | is left for the grid, with the focus still on it                     |
 
-  @TV-CH-03 @unit:src/dom/chart/grid.test.ts
+  @TV-CH-03 @unit:src/dom/chart/navigate.test.ts
   Scenario: Zoom stays between 20 and 10,000 bars
     Given the trader is inside a pane
     When the trader zooms in or out repeatedly

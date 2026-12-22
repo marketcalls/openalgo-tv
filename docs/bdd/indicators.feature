@@ -85,8 +85,9 @@ Feature: Indicators
   @TV-IN-04 @unit:src/features/chart/paneMenu.test.tsx @unit:src/dom/chart/grid.test.ts
   Scenario: A setting its study turns off is dimmed and inert
     Given a setting whose study turns it off with the current settings
-    Then its words are dimmed and it reads "Off with these settings"
-    And it does nothing
+    Then its words are dimmed, never its focus ring
+    And with the focus on it the hint reads "Off with these settings · Back: go back"
+    And OK, Left and Right on it do nothing
     When the trader turns on the switch that governs it
     Then it is enabled at once
 
@@ -105,7 +106,7 @@ Feature: Indicators
     Then each study is applied with its settings
     And the OpenScript studies are compiled on the TV
 
-  @TV-IN-06 @unit:src/dom/chart/grid.test.ts @unit:test/appRoutes.test.tsx
+  @TV-IN-06 @unit:src/dom/chart/grid.test.ts @unit:src/features/chart/copy.test.ts @unit:test/appRoutes.test.tsx
   Scenario Outline: A study the TV cannot show is left out of its pane only
     Given a web pane with <study>
     When the TV builds the chart
@@ -113,11 +114,17 @@ Feature: Indicators
     And Settings lists it with its reason
 
     Examples:
-      | study                                 |
-      | an unknown study                      |
-      | a custom JavaScript study             |
-      | a comparison                          |
+      | study                                   |
+      | an unknown study                        |
+      | a custom JavaScript study               |
       | an OpenScript study that cannot compile |
+
+  @TV-IN-06 @unit:src/dom/chart/grid.test.ts
+  Scenario: A web comparison is not drawn
+    Given a web pane with a comparison
+    When the TV builds the chart
+    Then the pane draws its own series only
+    And its other studies stay
 
   @TV-IN-07 @unit:src/dom/chart/grid.test.ts
   Scenario: Studies recalculate on repaired candles

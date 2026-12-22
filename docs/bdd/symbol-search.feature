@@ -60,7 +60,7 @@ Feature: Symbol search
   @TV-SR-04 @unit:src/features/chart/search.test.tsx @unit:src/features/chart/screen.test.tsx
   Scenario: A pick goes into the pane
     Given the search is open for a pane
-    When the trader presses OK on "RELIANCE · NSE"
+    When the trader presses OK on the row for RELIANCE on NSE
     Then the chart is in front with RELIANCE in that pane
     And the grid stays as it was
     And the focus is on that pane

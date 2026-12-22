@@ -98,11 +98,11 @@ Feature: Option chain
 
   @TV-OC-05 @unit:src/features/optionchain/optionchain.test.tsx
   Scenario: A refresh keeps the focus on the same leg
-    Given the focus is on a strike's put
+    Given the focus is on a leg
     When a refresh shifts the strikes by one
-    Then the focus stays on that put
+    Then the focus stays on that leg
     When a refresh drops the focused strike
-    Then the nearest strike's put has the focus
+    Then the nearest strike's leg on the same side has the focus
 
   @TV-OC-05 @unit:src/features/optionchain/optionchain.test.tsx
   Scenario: A new chain does not take the focus from where the remote moved it
@@ -156,11 +156,18 @@ Feature: Option chain
     When the first reads are out
     Then the header, the expiry row and empty ladder rows show
 
-  @TV-OC-08 @unit:src/features/optionchain/useOptionChain.test.tsx @unit:src/features/optionchain/model.test.ts @unit:src/market/options/expiry.test.ts
+  @TV-OC-08 @unit:src/features/optionchain/useOptionChain.test.tsx
   Scenario: A re-read never empties a good expiry list
     Given the expiry list has expiries
     When a re-read lists none
     Then the list with expiries stays
+
+  @TV-OC-08 @unit:src/features/optionchain/model.test.ts @unit:src/features/optionchain/useOptionChain.test.tsx
+  Scenario: The expiry list is read again while the screen is open
+    Given the option chain is open
+    Then a list with expiries is read again after 15 minutes, and at the IST day change
+    And an empty list is read again every 30 s
+    And the list is read again at the market's open
 
   @TV-OC-08 @unit:src/market/options/expiry.test.ts
   Scenario Outline: An expiry's cut-off time

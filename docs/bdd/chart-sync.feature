@@ -14,15 +14,15 @@ Feature: Chart sync from OpenAlgo web
     Then chart sync <action>
 
     Examples:
-      | when                                          | action                                |
-      | starts cold                                   | reads the web's setup                 |
-      | returns to the front after 120 s away         | reads the web's setup                 |
-      | returns to the front after 119 s away         | applies nothing new                   |
+      | when                                          | action                                   |
+      | starts cold                                   | reads the web's setup and applies it     |
+      | returns to the front after 120 s away         | reads the web's setup and applies it     |
+      | returns to the front after 119 s away         | reads it again but applies nothing new   |
 
-  @TV-SY-01 @unit:src/core/chartsync/controller.test.ts
+  @TV-SY-01 @unit:src/core/http/conditional.test.ts @code:src/core/chartsync/controller.ts
   Scenario: Nothing is written back and nothing is timed
     Given the TV is open on the chart
-    Then the TV never writes the chart setup to the server
+    Then every request chart sync sends is a GET, so the TV never writes the chart setup to the server
     And no sync runs on a timer
 
   @TV-SY-01 @unit:src/core/chartsync/controller.test.ts

@@ -5,14 +5,18 @@ Feature: Layouts
   I pick a layout from the top bar, and the TV keeps my charts as I change it
 
   Background:
-    Given the TV is signed in and the chart is ready
+    Given the TV is signed in and the chart is open
 
   @TV-LY-01 @unit:src/features/chart/layoutMenu.test.tsx @unit:src/features/chart/layouts.test.ts @unit:src/features/chart/screen.test.tsx
   Scenario: The Layout menu offers six layouts
     When the trader selects Layout in the top bar
     Then a side panel lists Web layout, 1 x 1, 2 side by side, 2 stacked, 1 + 2 and 2 x 2
     And the layout on screen is marked "Current" and focused
-    And the hint reads "OK: pick · Back: close"
+
+  @TV-LY-01 @code:src/features/chart/ChartScreen.tsx
+  Scenario: The Layout menu's hint
+    Given the Layout menu is open
+    Then the hint reads "OK: pick · Back: close"
 
   @TV-LY-01 @unit:src/features/chart/layoutMenu.test.tsx
   Scenario: A pick before the chart is ready only closes the menu
@@ -82,7 +86,7 @@ Feature: Layouts
     Given the web layout has four charts or fewer
     Then nothing is said about the cap
 
-  @TV-LY-06 @manual
+  @TV-PF-01 @manual
   Scenario: Four panes stay within the TV's memory limit
     Given the reference TV with 1,842 MB of memory
     When a 4-pane chart runs for a 30-minute soak

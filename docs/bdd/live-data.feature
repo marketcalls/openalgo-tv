@@ -152,11 +152,12 @@ Feature: Live data and markets
     When any code asks for an account read or an order write
     Then the call is refused and never sent
 
-  @TV-LD-08 @unit:src/core/services/services.test.ts
-  Scenario: A ban holds traffic until it lifts
-    Given the server banned the TV's address for a while
-    When the ban lifts
-    Then held app opens go
+  @TV-LD-08 @unit:src/core/http/scheduler.test.ts @unit:src/core/services/services.test.ts
+  Scenario: A ban stops traffic until the app is started again
+    Given the server banned the TV's address
+    Then every queued and new request is refused unsent and the live feed stops
+    And nothing clears the ban while the app runs
+    And an app open held while banned goes only once the ban is cleared
 
   @TV-MK-01 @unit:src/market/chart/marketOpen.test.tsx @unit:src/market/chart/calendar.test.ts
   Scenario: Crypto is open round the clock

@@ -51,7 +51,7 @@ Feature: Remote-first, readable from the sofa, light on the TV
     Then every screen lies inside 48 dp at the sides and 27 dp at the top and bottom
     And its fullest state fits the 864 x 486 dp content box
 
-  @TV-RD-02 @unit:src/features/watchlist/layout.test.ts @unit:src/features/onboarding/deviceLook.test.tsx
+  @TV-RD-02 @unit:src/features/watchlist/layout.test.ts @unit:src/features/optionchain/layout.test.ts @unit:src/features/onboarding/deviceLook.test.tsx
   Scenario: Text is at least the caption size
     Then no text on the watchlist or the option chain is below 16 sp
     And the sign-in code is 44 sp
@@ -111,7 +111,8 @@ Feature: Remote-first, readable from the sofa, light on the TV
   @TV-PF-04 @script:scripts/check-bundles.test.mjs @script:scripts/check-dom-export.test.mjs
   Scenario: The bundles stay within their budgets
     When CI exports the app
-    Then the Android bundle, the chart page and the chart runtime are within their budgets
+    Then the Android bundle, the chart page and the chart runtime have each grown at most 5% over the committed baseline
+    And none is over its limit
     And the export holds exactly one DOM page
 
   @TV-RL-01 @unit:src/features/onboarding/screens.test.tsx @unit:src/features/chart/screen.test.tsx @unit:src/features/watchlist/watchlist.test.tsx @unit:src/features/optionchain/optionchain.test.tsx @unit:test/appRoutes.test.tsx
@@ -128,7 +129,9 @@ Feature: Remote-first, readable from the sofa, light on the TV
     And panes in trouble reload once
     And missed candles are filled
 
-  @TV-RL-03 @unit:src/core/watchlists/controller.test.ts @unit:src/features/onboarding/devicePoll.test.ts @unit:src/core/http/errors.test.ts
+  @TV-RL-03 @unit:src/core/watchlists/controller.test.ts @unit:src/features/onboarding/devicePoll.test.ts @unit:src/core/http/scheduler.test.ts
   Scenario: Rate limits are respected
     When the server answers 429 or slow_down
-    Then the TV waits as it is told before asking again
+    Then the web watchlists wait out the Retry-After before asking again
+    And the device poll waits 5 s longer on slow_down and twice as long on a 429
+    And any other read of that endpoint waits behind a gate that grows from 2 s to 30 s

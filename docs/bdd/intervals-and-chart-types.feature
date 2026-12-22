@@ -38,7 +38,7 @@ Feature: Intervals and chart types
       | no saved interval, and the server offers 5m  | 5m                                        |
       | no chart sync                                | NSE_INDEX:NIFTY at 5m, in a single pane   |
 
-  @TV-IV-04 @unit:src/dom/chart/lookback.test.ts @unit:src/dom/chart/grid.test.ts
+  @TV-IV-04 @unit:src/dom/chart/lookback.test.ts @unit:src/dom/chart/paneFeeds.test.ts @unit:src/dom/chart/grid.test.ts
   Scenario Outline: A pane's first load reaches back as OpenAlgo web does
     When a pane first loads on <interval>
     Then it asks for <days> of history, never more than 10,000 bars
@@ -51,7 +51,7 @@ Feature: Intervals and chart types
       | 1h       | 180 days  |
       | D        | 3 years   |
 
-  @TV-IV-04 @unit:src/dom/chart/chart.test.ts
+  @TV-IV-04 @unit:src/dom/chart/chart.test.ts @unit:src/dom/chart/grid.test.ts
   Scenario: The panes share one bounded bar cache
     Then each pane holds at most 10,000 bars
     And the panes share one cache of at most 8 series and 40,000 bars

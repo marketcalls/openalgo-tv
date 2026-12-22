@@ -118,7 +118,7 @@ kids should be able to handle it easily". Every screen is held to it.
 | WebView | Android System WebView 120 or later. **The app does not check the WebView's version**; the README says how to check it | README Requirements |
 | Memory | Reference TV: 1,842 MB in all; the 4-pane chart must stay at or under 420 MB of app plus renderer memory (TV-PF-01) | design 6.3 |
 | Screen | Landscape, laid out for 960 x 540 dp inside the TV safe area (48 dp at the sides, 27 dp top and bottom) | `src/ui/tv/box.ts`, `Screen.tsx`, `TvFrame.tsx` |
-| Permissions | Microphone and storage permissions and `SYSTEM_ALERT_WINDOW` are blocked; `allowBackup` is false | `app.config.ts`; `test/config.test.ts` |
+| Permissions | `RECORD_AUDIO`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `READ_MEDIA_IMAGES` and `SYSTEM_ALERT_WINDOW` are blocked; `allowBackup` is false | `app.config.ts`; `test/config.test.ts` |
 | Theme | Dark by default; light on request | `src/core/config/prefs.ts`, `src/ui/theme.tsx` |
 
 ### 4.2 The server
@@ -126,7 +126,7 @@ kids should be able to handle it easily". Every screen is held to it.
 | Item | What the TV needs | Where it is decided |
 |---|---|---|
 | OpenAlgo version | **OpenAlgo 2.0.3.7 or later** with device sign-in turned on under Admin, Device sign-in (it is off on every install). **2.0.3.9 or later for web watchlists**; older servers show a default list. Discovery is the gate, not the version: a server whose discovery answers is signed in to whatever version it names | `src/core/config/constants.ts` (`MIN_SERVER_VERSION`), `src/features/onboarding/flow.ts` |
-| Discovery | `GET /.well-known/openalgo-device`, keyless. It must name device sign-in on, the client `openalgo-tv`, a version this app reads, bearer auth for `/api/v1`, its sign-in URLs on the address the trader typed, and the Market data scope. Optional blocks: `chart_sync` (chart sync) and `watchlists` (2.0.3.9). A reading is cached for 24 hours for its own origin | `src/core/auth/discovery.ts` |
+| Discovery | `GET /.well-known/openalgo-device`, keyless. It must name device sign-in on, a version this app reads, bearer auth for `/api/v1`, its sign-in URLs on the address the trader typed, and the Market data scope; a `clients_supported` list, when it sends one, must name `openalgo-tv`. Optional blocks: `chart_sync` (chart sync) and `watchlists` (2.0.3.9). It is read afresh each time the app asks (the server step, and the session's and the watchlists' re-checks); the phone's 24-hour cache, `createAvailabilityCache`, is copied but unused | `src/core/auth/discovery.ts` |
 | Server version | Read from the keyless `/auth/app-info` (discovery's version is major.minor only) | `src/features/onboarding/flow.ts`; `src/core/services/services.tsx` |
 | Proxy | Behind nginx, Cloudflare or another proxy, `/.well-known/openalgo-device` and `/oauth/device/` must reach OpenAlgo | `docs/releases/v0.1.0.md` Setup |
 | Account | The OpenAlgo account needs an API key on the web's API Key page; signed-in devices use it on the server and never see it | `docs/releases/v0.1.0.md` Setup |
@@ -313,10 +313,13 @@ between them with Left and Right. Back is Change server: it stops the poll and r
   when the server offers it, `read:charts`.
 - **Acceptance.** A server that offers all four scopes is asked for `read:market read:charts` only; one without
   `read:charts` is asked for `read:market` alone; the scope field is never empty. A refusal other than "too many
-  requests" is final; "too many" says "Too many sign-in requests are waiting. Try again in a few minutes."
+  requests" (`temporarily_unavailable`), and a ban, are final: Get a new code is not offered; "too many" says "Too many
+  sign-in requests are waiting. Try again in a few minutes." and offers it, as no reply does.
 - **Source.** `src/core/auth/wire.ts`, `src/core/auth/contract.ts` (`TV_SCOPES`, `REQUIRED_SCOPES`),
   `src/features/onboarding/DeviceCodeTv.tsx`
-- **Tests.** `src/core/auth/tv.test.ts`, `src/core/auth/wire.test.ts`, `src/core/auth/kit.test.ts`
+- **Tests.** `src/core/auth/tv.test.ts`, `src/core/auth/wire.test.ts`, `src/core/auth/kit.test.ts`. The code screen's
+  sentence for "too many" (`startErrorText`) and which refusals are final have no test of their own (section 10);
+  `src/core/auth/wire.test.ts` checks only that the server's 429 is read as a `temporarily_unavailable` refusal.
 
 #### TV-SI-02 The code screen
 
@@ -339,7 +342,8 @@ between them with Left and Right. Back is Change server: it stops the poll and r
 - **Acceptance.** The deadline counts from when the code arrived. Abort sends nothing more and drops an answer in flight,
   even an approval. Nothing the loop reports holds the device code.
 - **Source.** `src/features/onboarding/devicePoll.ts`, `src/features/onboarding/DeviceCodeTv.tsx`
-- **Tests.** `src/features/onboarding/devicePoll.test.ts`, `src/features/onboarding/device.test.tsx`
+- **Tests.** `src/features/onboarding/devicePoll.test.ts`, `src/features/onboarding/device.test.tsx`,
+  `src/features/onboarding/deviceLook.test.tsx` (the "Still trying" status on screen)
 
 #### TV-SI-04 Expired, denied and Change server
 
@@ -353,23 +357,29 @@ between them with Left and Right. Back is Change server: it stops the poll and r
 
 - **Statement.** The TV keeps only `TV_SCOPES` of what the server granted, on the approval and on every refresh. An
   approval without `read:market` is revoked at once and says "This TV needs see market data, and the approval left it
-  out." After approval the TV checks the token with `ping` alone, never an account route.
-- **Source.** `src/core/auth/kit.ts`, `src/core/auth/wire.ts`, `src/features/onboarding/DeviceCodeTv.tsx`
-- **Tests.** `src/core/auth/tv.test.ts` (the scopes kept, the ping), `src/core/auth/kit.test.ts`. The revoke of an approval
-  without `read:market` has no test of its own (section 10).
+  out." An approval is saved as it comes, with no token check: the kit's `check` (a `ping` alone, never funds) is copied
+  from the phone and tested but the code screen does not call it. The TV never calls an account route: once signed in,
+  its broker check is a `ping` too.
+- **Source.** `src/core/auth/kit.ts`, `src/core/auth/wire.ts`, `src/features/onboarding/DeviceCodeTv.tsx`,
+  `src/core/credentials/status.ts`
+- **Tests.** `src/core/auth/tv.test.ts` (the scopes kept; the kit's check is a ping alone), `src/core/auth/wire.test.ts`
+  ("approved: the token set, scopes kept to TV_SCOPES ..."), `src/core/credentials/status.test.ts` ("check: ping 200 is
+  active, ... and funds is never asked"). The revoke of an approval without `read:market` has no test of its own
+  (section 10).
 
 #### TV-SI-06 Saving the sign-in
 
 - **Statement.** An approval is saved in order: the profile, then the tokens in the secure store, the profile's sign-in
   record, and a marker last, so a start sees a finished sign-in or none. A save that fails revokes the grant and asks
-  for a new code ("Approved, but this TV couldn't save the sign-in. Get a new code to try again."). Leaving the screen
-  with an approval not yet saved revokes it.
+  for a new code ("Approved, but this TV couldn't save the sign-in. Get a new code to try again."). The save starts as
+  the approval arrives, so leaving never revokes a grant the save may still store: should the screen go meanwhile, the
+  save's own outcome decides (one that fails is revoked; one that succeeds is kept).
 - **Acceptance.** Tokens go to the secure store, never AsyncStorage. While the save runs, Back and Change server do
   nothing and Change server keeps the focus. A sign-in for another origin than the one checked is refused.
 - **Source.** `src/features/onboarding/saveSignIn.ts`, `src/core/auth/tokenStore.ts`, `src/app/(onboarding)/device.tsx`
-- **Tests.** `src/features/onboarding/device.test.tsx` (the order, the secure store, a failed save revoked, Back and Change
-  server held during the save), `src/core/auth/tokenStore.test.ts`, `src/core/auth/kit.test.ts`. The revoke on leaving
-  with an approval not yet saved has no test of its own (section 10).
+- **Tests.** `src/features/onboarding/device.test.tsx` (the secure store, a failed save revoked, Back and Change server held
+  during the save), `src/core/auth/kit.test.ts` (the tokens, the sign-in record, then the marker last),
+  `src/core/auth/tokenStore.test.ts`. A screen gone while the save runs has no test of its own (section 10).
 
 #### TV-SI-07 Signed in, the TV opens the chart
 
@@ -421,11 +431,13 @@ between them with Left and Right. Back is Change server: it stops the poll and r
 
 #### TV-CH-02 The grid of panes
 
-- **Statement.** The chart is one WebView running openalgo-charts' chart grid with up to four panes (`TV_MAX_PANES`), the
-  web layout's arrangement (one, two side by side, two stacked, one and two, or four). A transparent focusable overlay
-  lies on each cell the page reports, scaled from the page's size to the screen's; the WebView itself never takes the
-  focus. Before the page reports its cells, one cover overlay holds the first focus; the active pane's overlay takes it
-  once the page names its active pane.
+- **Statement.** The chart is one WebView running openalgo-charts' chart grid with up to four panes (`TV_MAX_PANES`), in
+  the web layout's arrangement as the web has it (its slots, sizes and spans, when it has four panes or fewer;
+  TV-LY-06 otherwise) or a layout picked on the TV (TV-LY-01). A transparent focusable overlay lies on each cell the page
+  reports, scaled from the page's size to the screen's; the WebView itself never takes the focus (a native patch blocks
+  it for the view and its children). Before the page reports its cells, one cover overlay holds the first focus; while
+  the page loads it reads "Loading the chart…". The active pane's overlay takes the focus once the page names its active
+  pane.
 - **Acceptance.** Four cells give four overlays at the scaled rectangles, the active pane's preferred. Focusing an overlay
   makes that pane active on the page. A focused overlay shows the 3 dp accent ring and does not grow. A late `active`
   from the page never pulls the focus out of the top bar or the tools. A focus moved off the cover while the chart loads
@@ -433,7 +445,8 @@ between them with Left and Right. Back is Change server: it stops the poll and r
 - **Source.** `src/features/chart/ChartScreen.tsx`, `src/features/chart/PaneOverlay.tsx`, `src/features/chart/overlay.ts`,
   `src/dom/chart/GridDom.tsx`, `src/dom/chart/grid.ts`
 - **Tests.** `src/features/chart/screen.test.tsx` ("the grid of four (task 7)", "the page's own order"),
-  `src/features/chart/PaneOverlay.test.tsx`, `src/features/chart/overlay.test.ts`, `src/dom/chart/grid.test.ts`
+  `src/features/chart/PaneOverlay.test.tsx`, `src/features/chart/overlay.test.ts`, `src/dom/chart/grid.test.ts`,
+  `scripts/patch-dom-webview.test.mjs` ("Android TV: the WebView never takes D-pad focus, ...")
 
 #### TV-CH-03 Inside a pane: scroll and zoom
 
@@ -447,9 +460,10 @@ between them with Left and Right. Back is Change server: it stops the poll and r
   pane's error; the pane keeps its candles.
 - **Source.** `src/features/chart/remote.ts`, `src/features/chart/useRemote.ts`, `src/dom/chart/navigate.ts`,
   `plugins/withKeyDownEvents.js`
-- **Tests.** `src/features/chart/remote.test.ts`, `src/features/chart/screen.test.tsx` ("inside a pane, and the chart
-  tools"), `src/dom/chart/grid.test.ts` ("pan left moves p0's window 20%", "zoom in narrows p0", "three quick pans past the
-  oldest bar ask one older page"), `src/features/chart/PaneOverlay.test.tsx`
+- **Tests.** `src/features/chart/remote.test.ts`, `src/dom/chart/navigate.test.ts` (the steps and the 20 and 10,000 bar
+  bounds), `src/features/chart/screen.test.tsx` ("inside a pane, and the chart tools"), `src/dom/chart/grid.test.ts`
+  ("pan left moves p0's window 20%", "zoom in narrows p0", "three quick pans past the oldest bar ask one older page"),
+  `src/features/chart/PaneOverlay.test.tsx`
 
 #### TV-CH-04 Full screen
 
@@ -644,7 +658,8 @@ between them with Left and Right. Back is Change server: it stops the poll and r
 
 #### TV-IV-03 Default interval
 
-- **Statement.** A pane opens on its saved interval, else 5m, else the first minute interval the server offers, else D.
+- **Statement.** A pane opens on its saved interval while the server still offers it, else 5m, else the first minute
+  interval the server offers, else the server's first interval, else D.
   Without chart sync the page opens one pane on `NSE_INDEX:NIFTY` at 5m.
 - **Source.** `src/dom/chart/intervals.ts`, `src/dom/chart/grid.ts`
 - **Tests.** `src/dom/chart/chart.test.ts` ("the default interval is the saved one, else 5m, ..."),
@@ -656,8 +671,10 @@ between them with Left and Right. Back is Change server: it stops the poll and r
   15m, 180 for an hour, 3 years for a day), but never further than 10,000 bars of its interval would reach. Older history
   comes a page at a time as the trader scrolls back. Each pane holds at most 10,000 bars; the panes share one bar cache of
   at most 8 series and 40,000 bars. A symbol or interval change widens the first load again.
-- **Source.** `src/dom/chart/lookback.ts`, `src/dom/chart/feeds.ts` (`BAR_CACHE_SIZE`), `src/dom/chart/gridOptions.ts`
-- **Tests.** `src/dom/chart/lookback.test.ts`, `src/dom/chart/chart.test.ts` ("the shared cache"), `src/dom/chart/grid.test.ts`
+- **Source.** `src/dom/chart/lookback.ts`, `src/dom/chart/paneFeeds.ts`, `src/dom/chart/feeds.ts` (`BAR_CACHE_SIZE`),
+  `src/dom/chart/gridOptions.ts` (`PANE_MAX_BARS`)
+- **Tests.** `src/dom/chart/lookback.test.ts`, `src/dom/chart/paneFeeds.test.ts` ("reaches back no further than a pane
+  keeps"), `src/dom/chart/chart.test.ts` ("the shared cache"), `src/dom/chart/grid.test.ts`
   ("the first load of a 15m pane asks the web's 60 days", "a symbol change in the pane widens its first load again")
 
 ### 5.5 Chart types
@@ -666,7 +683,8 @@ between them with Left and Right. Back is Change server: it stops the poll and r
 
 - **Statement.** The pane menu's Chart type (also the top bar's chart type button) lists every chart type the page's
   catalog offers, by name, with the series transforms (Heikin Ashi, Renko, range bars, line break, point and figure,
-  Kagi); the 0.1.0 notes count 17 in openalgo-charts 2.7.5. A pick posts the chart type for that pane.
+  Kagi); openalgo-charts 2.7.5's `chartTypeChoices()` returns 17 (11 series types and 6 transforms), as the 0.1.0 notes
+  count; no test asserts the count. A pick posts the chart type for that pane.
 - **Acceptance.** A chart type the widget does not offer is refused and said once with its pane (TV-CH-11).
 - **Source.** `src/dom/chart/catalog.ts`, `src/dom/chart/tiers.ts`, `src/features/chart/PaneMenu.tsx`
 - **Tests.** `src/dom/chart/chart.test.ts` ("every chart type and transform is offered"), `src/dom/chart/grid.test.ts`
@@ -729,10 +747,10 @@ number or a choice. The hint says what OK and Back do for each row kind.
   something changed. Once something changed, each setting's hint ends "Back: cancel changes" and the Back
   button's reads "OK: cancel changes".
 - **Acceptance.** Apply with nothing changed posts nothing; Back drops the changes. A setting its study turns off for now
-  is dimmed (its words, never its ring) and inert, with "Off with these settings"; a switch turned in the menu enables
-  what it governs at once. Apply and Back are one focus guide entered at Apply. A held key steps once per key down. A
-  descriptor the TV cannot read in part leaves that setting out and never stops the pane. The page checks every key and
-  value against the study's descriptor before applying it.
+  is dimmed (its words, never its ring) and inert, and its hint says "Off with these settings"; a switch turned in the
+  menu enables what it governs at once. Apply and Back are one focus guide entered at Apply. A held key steps once per
+  key down. A descriptor the TV cannot read in part leaves that setting out and never stops the pane. The page checks
+  every key and value against the study's descriptor before applying it.
 - **Source.** `src/features/chart/PaneMenu.tsx`, `src/features/chart/conditions.ts`, `src/features/chart/copy.ts`
   (`NAMED_COLOURS`), `src/dom/chart/commands.ts`
 - **Tests.** `src/features/chart/paneMenu.test.tsx` ("Indicator settings on HalfTrend", "a switch turns with OK, a choice
@@ -750,8 +768,8 @@ number or a choice. The hint says what OK and Back do for each row kind.
 #### TV-IN-06 The web's studies on the TV
 
 - **Statement.** Each pane's web studies are applied with their settings. OpenScript studies are compiled on the TV;
-  custom JavaScript studies, unknown studies, comparisons and studies the widget refuses are left out of that pane only,
-  each with its reason, which Settings lists (TV-ST-04).
+  custom JavaScript studies, unknown studies and studies the widget refuses are left out of that pane only,
+  each with its reason, which Settings lists (TV-ST-04); the web's comparisons are not drawn and are not listed.
 - **Source.** `src/dom/chart/setup.ts`, `src/dom/chart/openscript.ts`, `src/features/chart/copy.ts` (`droppedLine`)
 - **Tests.** `src/dom/chart/setup.test.ts`, `src/dom/chart/openscript.test.ts`, `src/dom/chart/grid.test.ts` ("an unknown
   study, `ema` in custom_ids and a comparison are left out of their pane only")
@@ -835,15 +853,18 @@ number or a choice. The hint says what OK and Back do for each row kind.
 #### TV-SY-01 One way, on every app open
 
 - **Statement.** The TV reads the web's chart setup (`GET /chart-sync/api/state`, with the device token and an ETag) on a
-  cold start and on a return after 120 s or more away, and when the trader chooses Sync now. It writes nothing back.
-  There is no timed sync. One sync runs at a time; an open during a sync joins it.
-- **Acceptance.** A return after 119 s applies nothing new; after 120 s it does. A 304 keeps the copy. No request carries
-  an API key; the token travels only as `Authorization`. An open waits at most 3 s for the read before the chart opens on
-  the copy it has; 15 s of silence abandons the read.
+  cold start, on every return to the foreground, and when the trader chooses Sync now; it applies what it read on a cold
+  start, on a return after 120 s or more away (an app open) and on Sync now. A quicker return only reads: a newer setup
+  found then waits, and the line under the top bar offers Sync now (TV-SY-05). It writes nothing back. There is no timed
+  sync. One sync runs at a time; an open during a sync joins it.
+- **Acceptance.** A return after 119 s reads (a 304) and applies nothing new; after 120 s it applies. A 304 keeps the
+  copy. No request carries an API key; the token travels only as `Authorization`; every read is a `GET`. An open waits at
+  most 3 s for the read before the chart opens on the copy it has; 15 s of silence abandons the read.
 - **Source.** `src/core/chartsync/controller.ts`, `src/core/chartsync/contract.ts` (`OPEN_WAIT_MS`, `FETCH_IDLE_MS`,
   `LONG_BACKGROUND_MS`), `src/core/http/conditional.ts`
 - **Tests.** `src/core/chartsync/controller.test.ts` ("when it syncs", "the answers"), `src/core/services/services.test.ts`
-  ("chart sync in the services")
+  ("chart sync in the services"), `src/core/http/conditional.test.ts` ("GET with Bearer, If-None-Match, ..."). That no
+  sync runs on a timer has no test of its own (section 10).
 
 #### TV-SY-02 What comes from the web
 
@@ -931,7 +952,7 @@ number or a choice. The hint says what OK and Back do for each row kind.
 |---|---|---|---|---|---|---|---|
 | A tile in the top row | the shown list's tab | the tile below | the next tile | open its chart | return to the chart | the shown list's tab | `OK: open chart · Up: lists · Back: return to chart` |
 | A tile in another row | the tile above | the tile below | the next tile | open its chart | return to the chart | the shown list's tab | `OK: open chart · Arrows: move · Back: return to chart` |
-| A list tab | | the list's first tile | the next tab (its list shows after a 300 ms rest); stays at either end | show the list at once and focus its first tile | return to the chart | | `OK or Down: symbols · Left/Right: lists · Back: return to chart` (parts drop out when they do not apply; `Right: try again` with one list and Try again showing) |
+| A list tab | | a tile of the list's top row (the focus engine's nearest; OK focuses the first tile) | the next tab (its list shows after a 300 ms rest); stays at either end | show the list at once and focus its first tile | return to the chart | | `OK or Down: symbols · Left/Right: lists · Back: return to chart` (parts drop out when they do not apply; `Right: try again` with one list and Try again showing) |
 | Try again | | | | read the lists again | return to the chart | | `OK: try again · Back: return to chart` |
 
 #### TV-WL-01 Reaching the watchlist and back
@@ -1209,8 +1230,9 @@ are out.
 
 - **Statement.** Underlying opens a side panel (360 dp) that keeps the focus while open: a framed field "Search for an
   underlying" with the first focus, then at most 50 rows under "Indices" (NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY,
-  NIFTYNXT50, SENSEX, BANKEX, SENSEX50) and "From your watchlist" (the shown list's underlyings, each once; a symbol with
-  no options is left out), read as `NIFTY · NFO`. Typing searches as the symbol search does; nothing found says "No
+  NIFTYNXT50, SENSEX, BANKEX, SENSEX50) and "From your watchlist" (the shown list's underlyings, each once; a symbol that
+  opens no chain, such as a BSE stock, an unlisted index or a spot crypto pair, is left out; an NSE stock is listed
+  whether or not it has options), read as `NIFTY · NFO`. Typing searches as the symbol search does; nothing found says "No
   underlyings match <words>"; a failure says its sentence with Retry. Picking the underlying already shown reads its
   chain again. Back closes the picker and gives Underlying the focus.
 - **Acceptance.** While the picker is open a chain that lands behind it takes no focus.
@@ -1265,7 +1287,10 @@ are out.
 shows, Left and Right move between Cancel and Sign out and Back keeps the TV signed in wherever the focus is. Hints:
 `OK: switch theme · Down: move · Back: return to chart`, `OK: sync now · Up/Down: move · Back: return to chart`, `OK: sign
 out · Up: move · Back: return to chart`, `OK: stay signed in · Right: sign out · Back: stay signed in`, `OK: sign out of this
-TV · Left: stay signed in · Back: stay signed in`; while the sign-out runs, `Signing out of this TV…`.
+TV · Left: stay signed in · Back: stay signed in`; while Sync now runs, `Syncing with OpenAlgo web · Up/Down: move · Back:
+return to chart`; with the confirm open, the theme and Sync now hints end `Back: stay signed in`; while the sign-out runs,
+`Signing out of this TV…`; on the could-not-reach notice, `OK: continue · Back: continue` (Back there opens the server
+step, as Continue does).
 
 #### TV-ST-01 What Settings shows
 
@@ -1289,11 +1314,11 @@ TV · Left: stay signed in · Back: stay signed in`; while the sign-out runs, `S
 
 #### TV-ST-03 Chart setup and Sync now
 
-- **Statement.** Only where chart sync applies, Chart setup says chart sync's status in words, then "Synced at <time>" (the
-  day too when not today, IST), or with the TV's own changes on the chart, "Changes made on this TV, based on OpenAlgo
-  web's setup of <time>". Sync now runs TV-SY-04 and reads "Syncing…" until it has run; a press meanwhile starts nothing
-  more. Sync now is absent where chart sync is off, for a device without Charts, and for an app too old for the web's
-  setup.
+- **Statement.** Only where chart sync applies, Chart setup says chart sync's status in words, then "Synced at <time>"
+  ("Synced on <day> at <time>" when not today, IST), or with the TV's own changes on the chart, "Changes made on this
+  TV, based on OpenAlgo web's setup of <time>". Sync now runs TV-SY-04 and reads "Syncing…" until it has run; a press
+  meanwhile starts nothing more. Sync now is absent where chart sync is off, for a device without Charts, and for an app
+  too old for the web's setup.
 - **Source.** `src/app/(app)/settings.tsx`, `src/features/account/copy.ts`, `src/features/chart/copy.ts` (`statusLine`)
 - **Tests.** `test/appRoutes.test.tsx` ("Settings: the chart's setup from OpenAlgo web"), `src/features/account/copy.test.ts`
 
@@ -1314,7 +1339,7 @@ TV · Left: stay signed in · Back: stay signed in`; while the sign-out runs, `S
   address) and opens the server step.
 - **Acceptance.** While it runs the hint says "Signing out of this TV…" and Back waits for it. When OpenAlgo cannot be
   reached the tokens are deleted all the same and the screen says "Could not reach OpenAlgo to sign this TV out there. It
-  will be signed out on this TV only; remove "<device name>" on the OpenAlgo web's Connected devices page." with Continue.
+  will be signed out on this TV only; remove '<device name>' on the OpenAlgo web's Connected devices page." with Continue.
   A store that cannot delete says "Could not sign out. Try again." and stays. The refresh token goes to the revocation
   endpoint only, never a log. OpenAlgo's 4403 close during the revoke sends the TV to the server step exactly once.
 - **Source.** `src/features/account/signOut.ts`, `src/app/(app)/settings.tsx`, `src/core/services/services.tsx`
@@ -1414,10 +1439,13 @@ TV · Left: stay signed in · Back: stay signed in`; while the sign-out runs, `S
 #### TV-LD-08 Every read is scoped and paced
 
 - **Statement.** Every `/api/v1` call is checked against the device's grant before it is sent; an account read or an order
-  write is refused unsent. Reads time out after 15 s. A ban stops traffic until it lifts; held opens then go.
+  write is refused unsent. Requests time out after 15 s, history after 30 s. A ban stops all traffic, the live feed
+  included, until the app is next started (a cold start or a new sign-in): nothing clears it while the app runs; an open
+  held while banned goes once it is cleared.
 - **Source.** `src/core/auth/scopes.ts` (`ENDPOINT_SCOPE`, `refusalFor`), `src/core/http/endpoints.ts`, `src/core/http/client.ts`
 - **Tests.** `src/core/auth/scopes.test.ts`, `src/core/http/client.test.ts`, `src/core/http/client.bearer.test.ts`,
-  `src/core/services/services.test.ts` ("an open held while banned starts when the ban lifts")
+  `src/core/http/scheduler.test.ts` ("B8 Halt"), `src/core/services/services.test.ts` ("an open held while banned starts
+  when the ban lifts", where the test clears the ban itself)
 
 ## 6. Non-functional requirements
 
@@ -1485,7 +1513,8 @@ TV · Left: stay signed in · Back: stay signed in`; while the sign-out runs, `S
   of `ceil(1.2 x size)`. No text on the watchlist or the option chain is below the caption size. No number or word is ever
   cut: a row with too little room leaves out whole items, the least useful first.
 - **Source.** `src/ui/tokens.ts` (`type`), `src/ui/tv/box.ts` (`lineOf`), `src/dom/chart/statusFit.ts`
-- **Tests.** `src/features/watchlist/layout.test.ts` ("the text sizes"), `src/features/onboarding/deviceLook.test.tsx`,
+- **Tests.** `src/features/watchlist/layout.test.ts` ("the text sizes"), `src/features/optionchain/layout.test.ts` ("the
+  fullest ladder row fits"), `src/features/onboarding/deviceLook.test.tsx`,
   `src/dom/chart/statusFit.test.ts`; reading from 3 m on the reference TV (manual, design 5.2 and 5.4 record what was and was
   not read)
 
@@ -1541,8 +1570,9 @@ TV · Left: stay signed in · Back: stay signed in`; while the sign-out runs, `S
 
 #### TV-PF-04 Bundle budgets
 
-- **Statement.** The exported bundles stay within their budgets (Android 7,000,000 bytes, the chart page 2,330,000, the chart
-  runtime 742,835); growth past a budget needs a rebaseline commit that says why. The TV ships exactly one DOM page.
+- **Statement.** Each exported bundle grows at most 5% over its committed baseline and never past its limit (Android
+  7,000,000 bytes, the chart page 2,330,000, the chart runtime 742,835); growth past 5% needs a rebaseline commit that
+  says why, and a rebaseline never raises a limit. The TV ships exactly one DOM page.
 - **Source.** `bundle-baseline.json`, `scripts/check-bundles.mjs`, `scripts/check-dom-export.mjs`
 - **Tests.** `scripts/check-bundles.test.mjs`, `scripts/check-dom-export.test.mjs`
 
@@ -1562,7 +1592,8 @@ TV · Left: stay signed in · Back: stay signed in`; while the sign-out runs, `S
 - **Source.** `src/core/auth/tokenStore.ts`, `src/core/credentials/bindings.ts`, `src/core/log/logger.ts`, `app.config.ts`
 - **Tests.** `src/core/auth/tokenStore.test.ts`, `src/core/credentials/bindings.test.ts`, `src/core/log/logger.test.ts`,
   `src/core/watchlists/controller.test.ts` ("the token stays out"), `src/core/credentials/status.test.ts` ("the serialized state
-  never contains the token"), `test/config.test.ts`
+  never contains the token"), `src/features/chart/tvDesk.test.ts` (the desk holds no address, token or key),
+  `test/config.test.ts`
 
 #### TV-SE-03 The chart page holds no secret
 
@@ -1599,10 +1630,12 @@ TV · Left: stay signed in · Back: stay signed in`; while the sign-out runs, `S
 
 #### TV-SE-07 A lost TV is signed out from the web
 
-- **Statement.** On OpenAlgo web's Connected devices the trader signs a lost, sold or given-away TV out; Sign out on the TV
-  revokes it on the server too (TV-ST-05).
-- **Source.** server feature; `src/features/account/signOut.ts`
-- **Tests.** `src/features/account/signOut.test.ts`; the web side is OpenAlgo's (manual)
+- **Statement.** On OpenAlgo web's Connected devices the trader signs a lost, sold or given-away TV out; at its next token
+  refresh (an `invalid_grant`) the TV deletes its tokens and goes to the server step. Sign out on the TV revokes it on the
+  server too (TV-ST-05).
+- **Source.** server feature; `src/core/auth/session.ts`, `src/features/account/signOut.ts`
+- **Tests.** `src/core/auth/session.test.ts` ("invalid_grant signs out ..."), `src/features/account/signOut.test.ts`; the
+  web side is OpenAlgo's (manual)
 
 ### 6.6 Reliability
 
@@ -1623,19 +1656,21 @@ TV · Left: stay signed in · Back: stay signed in`; while the sign-out runs, `S
 
 #### TV-RL-03 Rate limits and bans are respected
 
-- **Statement.** A 429's Retry-After holds the watchlists' reads; the device poll slows on `slow_down` and 429; a ban stops
-  traffic until it lifts.
+- **Statement.** A 429's Retry-After holds the watchlists' reads; the device poll slows on `slow_down` and 429; any other
+  read waits behind a gate on that endpoint that grows from 2 s to 30 s; a ban stops traffic until the app is next
+  started.
 - **Tests.** `src/core/watchlists/controller.test.ts` ("Try again"), `src/features/onboarding/devicePoll.test.ts`,
-  `src/core/http/errors.test.ts`, `src/core/services/services.test.ts`
+  `src/core/http/scheduler.test.ts` ("B5 429 gate", "B8 Halt"), `src/core/services/services.test.ts`
 
 ### 6.7 Markets
 
 #### TV-MK-01 India today, crypto now, global next
 
-- **Statement.** The TV charts whatever exchange a symbol from the server carries. OpenAlgo web accepts NSE, NFO, CDS, BSE,
-  BFO, BCD, MCX, NCDEX, NSE_INDEX and BSE_INDEX, from 2.0.0.1 CRYPTO, and from 2.0.1.0 NCO, MCX_INDEX and GLOBAL_INDEX (the
-  list `src/market/instruments/exchanges.ts` keeps from the phone). Crypto is served today: its market is always open, its
-  candles bucket on the UTC hour, and a CRYPTO contract opens its chain on its own exchange. Global markets come next.
+- **Statement.** The TV charts a symbol on any exchange OpenAlgo web accepts: NSE, NFO, CDS, BSE, BFO, BCD, MCX, NCDEX,
+  NSE_INDEX and BSE_INDEX, from 2.0.0.1 CRYPTO, and from 2.0.1.0 NCO, MCX_INDEX and GLOBAL_INDEX (`ALL_EXCHANGES` in
+  `src/market/instruments/exchanges.ts`, kept from the phone); the chart's history, facts and socket routes refuse any
+  other exchange. Crypto is served today: its market is always open, its candles bucket on the UTC hour, and a CRYPTO
+  contract opens its chain on its own exchange. Global markets come next.
   **New work must not add India-only assumptions**; the ones in 0.2.1 are listed in section 8.3.
 - **Source.** `src/core/realtime/marketHours.ts`, `src/market/chart/calendar.ts`, `src/market/chart/marketOpen.ts`,
   `src/dom/chart/sessions.ts`, `src/market/options/target.ts`
@@ -1807,21 +1842,36 @@ Each release installs over every earlier one with no new sign-in. The notes are 
 7. **A sign-in the server ended** sends the TV to the server step with no message on screen: the kit can store and read a
    signed-out notice (`src/core/auth/notice.ts`, `takeSignedOutNotice`), but no screen reads it.
 8. **The exchange list by server version** (`searchExchanges` in `src/market/instruments/exchanges.ts`, with its test) is
-   copied from the phone and not called by the TV in 0.2.1; the TV searches and charts whatever the server returns.
+   copied from the phone and not called by the TV in 0.2.1; the TV searches whatever the server returns, and its chart
+   routes accept the exchanges in `ALL_EXCHANGES`.
 9. **Code copied from the phone that 0.2.1 does not use:** `deriveWsUrl` (item 3), the `updateCheck`, `hideContentAndroid`
-   and `disclosureAck` preferences (item 1), the signed-out notice (item 7) and `searchExchanges` (item 8).
+   and `disclosureAck` preferences (item 1), the signed-out notice (item 7), `searchExchanges` (item 8), discovery's 24-hour
+   cache (`createAvailabilityCache` in `src/core/auth/discovery.ts`; the TV reads discovery afresh each time) and the
+   kit's post-approval token check (`check` in `src/core/auth/kit.ts`; the code screen saves an approval without it).
 
 **Behaviour traced to code with no test of its own** (tagged `@code:` in the BDD files):
 
 1. An approval without `read:market` is revoked at once with "This TV needs see market data, and the approval left it
    out." (`src/features/onboarding/DeviceCodeTv.tsx`).
-2. Leaving the code screen with an approval not yet saved revokes it on the server (`src/app/(onboarding)/device.tsx`);
-   the tests cover the save path and the poll stopping, not this revoke.
+2. A code screen gone while an approval is being saved leaves the outcome to the save: a save that then fails is revoked,
+   one that succeeds is kept (`src/app/(onboarding)/device.tsx`). The tests cover the save with the screen in front and the
+   poll stopping, not a screen gone during the save. (Its unmount revoke runs only for an approval whose save has not
+   begun, which cannot happen: the save begins as the approval arrives.)
+3. The code screen's sentence for a refused code request ("Too many sign-in requests are waiting. Try again in a few
+   minutes." for `temporarily_unavailable`), and which refusals are final (`startErrorText` in
+   `src/features/onboarding/copy.ts`, `startError` in `src/features/onboarding/DeviceCodeTv.tsx`).
+   `src/core/auth/wire.test.ts` checks only how the server's answer is read.
+4. No chart sync runs on a timer: reads come from app opens, returns to the foreground and Sync now only
+   (`src/core/chartsync/controller.ts`). That every read is a `GET` is tested (`src/core/http/conditional.test.ts`).
+5. The Layout menu's hint, "OK: pick · Back: close" (`src/features/chart/ChartScreen.tsx`, the hint for an open Layout
+   menu); the tests check the pane menu's hint, not this one.
+6. The storage, media image and `SYSTEM_ALERT_WINDOW` permissions blocked in `app.config.ts`: `test/config.test.ts` checks
+   `allowBackup` and `RECORD_AUDIO` only, and CI's APK check looks for `RECORD_AUDIO` alone.
 
 **Not confirmed from the code or a test:**
 
-1. **17 chart types.** The 0.1.0 notes and the design count 17 in openalgo-charts 2.7.5; the tests check that the catalog equals
-   the library's own list and contains the named types and transforms, not a count.
+1. **17 chart types.** openalgo-charts 2.7.5's own list (`chartTypeChoices()`) holds 17, as the 0.1.0 notes and the design
+   count; the tests check the named types and transforms, not the count.
 2. **The minimum Android version.** The app's config sets no `minSdk`; "installs from Android 7.0" is the 0.1.0 notes', from
    Expo's default, not read from a built APK here.
 3. **Token lifetimes** (15 minutes, 30 days, rotation) and the 30-day unused sign-in end are the server's policy as the design

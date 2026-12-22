@@ -26,10 +26,12 @@ Feature: Sign in with a code
     And it never names "write:orders"
     And the scope field is never empty
 
-  @TV-SI-01 @unit:src/core/auth/wire.test.ts
+  @TV-SI-01 @unit:src/core/auth/wire.test.ts @code:src/features/onboarding/copy.ts
   Scenario: Too many waiting sign-ins says so
-    Given the server answers the code request that too many sign-ins are waiting
-    Then the code screen reads "Too many sign-in requests are waiting. Try again in a few minutes."
+    Given the server answers the code request with a 429 "temporarily_unavailable"
+    Then the TV reads it as a refusal it may try again
+    And the code screen reads "Too many sign-in requests are waiting. Try again in a few minutes."
+    And Get a new code is offered
 
   @TV-SI-02 @unit:src/features/onboarding/device.test.tsx @unit:src/features/onboarding/deviceLook.test.tsx @unit:src/ui/QrCode.test.tsx
   Scenario: The code screen shows the code, a QR code and what the TV asks for
@@ -58,7 +60,7 @@ Feature: Sign in with a code
       | slow_down  | grows by 5 s    |
       | a 429      | doubles         |
 
-  @TV-SI-03 @unit:src/features/onboarding/devicePoll.test.ts @unit:src/features/onboarding/device.test.tsx
+  @TV-SI-03 @unit:src/features/onboarding/devicePoll.test.ts @unit:src/features/onboarding/deviceLook.test.tsx
   Scenario: No reply keeps polling until the code expires
     When a poll gets no reply
     Then the screen reads "Can't reach the server. Still trying…"
@@ -95,7 +97,7 @@ Feature: Sign in with a code
     Then polling stops
     And the server step shows
 
-  @TV-SI-05 @unit:src/core/auth/tv.test.ts @unit:src/core/auth/kit.test.ts
+  @TV-SI-05 @unit:src/core/auth/tv.test.ts @unit:src/core/auth/wire.test.ts
   Scenario: The TV keeps only its own scopes of what the server grants
     When the server grants more than "read:market read:charts"
     Then the TV keeps only "read:market" and "read:charts", on the approval and on every refresh
@@ -106,13 +108,14 @@ Feature: Sign in with a code
     Then the TV revokes it at once
     And the screen reads "This TV needs see market data, and the approval left it out."
 
-  @TV-SI-05 @unit:src/core/auth/tv.test.ts
-  Scenario: The TV checks a new token with ping alone
+  @TV-SI-05 @unit:src/core/auth/tv.test.ts @unit:src/core/credentials/status.test.ts
+  Scenario: Signing in calls no account route
     When the approval arrives
-    Then the TV checks the token with "ping"
-    And it calls no account route
+    Then the TV saves it without a token check
+    And the broker check the signed-in TV runs is "ping" alone
+    And it never calls "funds" or another account route
 
-  @TV-SI-06 @unit:src/features/onboarding/device.test.tsx @unit:src/core/auth/tokenStore.test.ts
+  @TV-SI-06 @unit:src/features/onboarding/device.test.tsx @unit:src/core/auth/kit.test.ts @unit:src/core/auth/tokenStore.test.ts
   Scenario: An approval is saved so a start sees a finished sign-in or none
     When the trader approves the code
     Then the profile is saved first
@@ -127,11 +130,13 @@ Feature: Sign in with a code
     And the screen reads "Approved, but this TV couldn't save the sign-in. Get a new code to try again."
 
   @TV-SI-06 @code:src/app/(onboarding)/device.tsx
-  Scenario: Leaving before an approval is saved revokes it
+  Scenario: A code screen gone during the save leaves the outcome to the save
     Given the trader approved the code
     And the save has not finished
-    When the trader leaves the code screen
-    Then the approval is revoked
+    When the code screen goes
+    Then the approval is not revoked for leaving
+    And a save that then fails revokes it
+    But a save that succeeds keeps it
 
   @TV-SI-07 @unit:src/features/onboarding/device.test.tsx @unit:test/appRoutes.test.tsx @unit:test/signInCycle.test.tsx
   Scenario: Signed in, the TV opens the chart
